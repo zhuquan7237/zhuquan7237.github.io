@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-29T22:40:11Z",
+ "generatedAt": "2026-11-30T22:40:23Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 10,
+   "count": 12,
    "error": ""
   },
   "subds": {
@@ -321,6 +321,9 @@
   },
   {
    "id": "gpt-5.6-terra-fast"
+  },
+  {
+   "id": "gpt-6.1-luna-sol"
   },
   {
    "id": "gpt-6.1-sol"
