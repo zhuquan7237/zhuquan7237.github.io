@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-11-30T22:40:23Z",
+ "generatedAt": "2026-12-01T22:40:12Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -41,7 +41,7 @@
   "hyb": {
    "ok": false,
    "count": 0,
-   "error": "HTTP 401"
+   "error": "HTTP 403"
   },
   "linuxyou": {
    "ok": false,
@@ -50,7 +50,7 @@
   },
   "mistral": {
    "ok": true,
-   "count": 63,
+   "count": 61,
    "error": ""
   },
   "relayfor": {
@@ -270,12 +270,7 @@
    "id": "glm-5.1"
   },
   {
-   "id": "glm-5.2",
-   "modalities": [
-    "text"
-   ],
-   "context": 1048576,
-   "reasoning": 1
+   "id": "glm-5.2"
   },
   {
    "id": "devin/glm-5-2-1m"
@@ -988,14 +983,6 @@
   },
   {
    "id": "zai-glm-5",
-   "modalities": [
-    "text"
-   ],
-   "context": 1048576,
-   "reasoning": 1
-  },
-  {
-   "id": "zai-glm-5-2",
    "modalities": [
     "text"
    ],
