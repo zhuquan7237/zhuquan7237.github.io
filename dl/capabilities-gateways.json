@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T22:40:27Z",
+ "generatedAt": "2026-12-03T22:40:43Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -54,9 +54,9 @@
    "error": ""
   },
   "relayfor": {
-   "ok": true,
-   "count": 12,
-   "error": ""
+   "ok": false,
+   "count": 0,
+   "error": "HTTP 503"
   },
   "subds": {
    "ok": true,
@@ -64,9 +64,9 @@
    "error": ""
   },
   "subgpt": {
-   "ok": true,
-   "count": 24,
-   "error": ""
+   "ok": false,
+   "count": 0,
+   "error": "HTTP 503"
   },
   "syhub": {
    "ok": true,
@@ -85,9 +85,6 @@
   }
  },
  "models": [
-  {
-   "id": "awsquick-claude-opus-5.5"
-  },
   {
    "id": "devin/claude-5-fable"
   },
@@ -164,9 +161,6 @@
   },
   {
    "id": "codex-auto-review"
-  },
-  {
-   "id": "codex-auto-review-fast"
   },
   {
    "id": "cosyvoice-v3.5-flash"
@@ -311,22 +305,10 @@
    "id": "devin/gpt-5-6-luna"
   },
   {
-   "id": "gpt-5.6-luna-fast"
-  },
-  {
    "id": "gpt-5.6-sol"
   },
   {
-   "id": "gpt-5.6-sol-fast"
-  },
-  {
    "id": "gpt-5.6-terra"
-  },
-  {
-   "id": "gpt-5.6-terra-fast"
-  },
-  {
-   "id": "gpt-6.1-luna-sol"
   },
   {
    "id": "gpt-6.1-sol"
@@ -344,19 +326,10 @@
    "id": "devin/gpt-6-2-astra"
   },
   {
-   "id": "gpt-6.2-astra-fast"
-  },
-  {
    "id": "devin/gpt-6-2-sol"
   },
   {
-   "id": "gpt-6.2-sol-fast"
-  },
-  {
    "id": "gpt-6-astra"
-  },
-  {
-   "id": "gpt-6-astra-fast"
   },
   {
    "id": "devin/gpt-6-luna"
@@ -366,9 +339,6 @@
   },
   {
    "id": "gpt-6-sol"
-  },
-  {
-   "id": "gpt-6-sol-fast"
   },
   {
    "id": "gpt-image-2"
@@ -387,9 +357,6 @@
   },
   {
    "id": "gpt-image-2.5-sunburst"
-  },
-  {
-   "id": "gpt-reserve"
   },
   {
    "id": "gpt-reserve-fast"
