@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-03T22:40:43Z",
+ "generatedAt": "2026-12-04T22:40:44Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 77,
+   "count": 79,
    "error": ""
   },
   "codego": {
@@ -54,9 +54,9 @@
    "error": ""
   },
   "relayfor": {
-   "ok": false,
-   "count": 0,
-   "error": "HTTP 503"
+   "ok": true,
+   "count": 9,
+   "error": ""
   },
   "subds": {
    "ok": true,
@@ -85,6 +85,9 @@
   }
  },
  "models": [
+  {
+   "id": "awsquick-claude-opus-5.5"
+  },
   {
    "id": "devin/claude-5-fable"
   },
@@ -309,6 +312,9 @@
   },
   {
    "id": "gpt-5.6-terra"
+  },
+  {
+   "id": "gpt-6.1-luna-sol"
   },
   {
    "id": "gpt-6.1-sol"
