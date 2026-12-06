@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-04T22:40:44Z",
+ "generatedAt": "2026-12-06T22:40:47Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 79,
+   "count": 27,
    "error": ""
   },
   "codego": {
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 9,
+   "count": 13,
    "error": ""
   },
   "subds": {
@@ -166,9 +166,6 @@
    "id": "codex-auto-review"
   },
   {
-   "id": "cosyvoice-v3.5-flash"
-  },
-  {
    "id": "deepseek-flash"
   },
   {
@@ -196,30 +193,6 @@
    "id": "deepseek-v4-pro-0813"
   },
   {
-   "id": "doubao-seedance-2.0"
-  },
-  {
-   "id": "doubao-seedance-2.0-fast"
-  },
-  {
-   "id": "doubao-seedance-2.0-mini"
-  },
-  {
-   "id": "doubao-seedance-2.5"
-  },
-  {
-   "id": "gemini-2.5-flash-image"
-  },
-  {
-   "id": "gemini-3.1-flash-image-preview"
-  },
-  {
-   "id": "gemini-3.1-flash-image-preview-2k"
-  },
-  {
-   "id": "gemini-3.1-flash-image-preview-4k"
-  },
-  {
    "id": "gemini-3.1-pro-preview"
   },
   {
@@ -233,15 +206,6 @@
   },
   {
    "id": "devin/gemini-3-8-flash"
-  },
-  {
-   "id": "gemini-3-pro-image-preview"
-  },
-  {
-   "id": "gemini-3-pro-image-preview-2k"
-  },
-  {
-   "id": "gemini-3-pro-image-preview-4k"
   },
   {
    "id": "devin/gemini-4-argon"
@@ -282,6 +246,9 @@
    "id": "glm-5.3-flashx"
   },
   {
+   "id": "glm-5.4"
+  },
+  {
    "id": "glm-5-latest-short",
    "modalities": [
     "text"
@@ -291,9 +258,6 @@
   },
   {
    "id": "glm-5v-turbo"
-  },
-  {
-   "id": "gpt-5.3-codex-spark"
   },
   {
    "id": "devin/gpt-5-4"
@@ -308,13 +272,10 @@
    "id": "devin/gpt-5-6-luna"
   },
   {
-   "id": "gpt-5.6-sol"
+   "id": "devin/gpt-5-6-sol"
   },
   {
-   "id": "gpt-5.6-terra"
-  },
-  {
-   "id": "gpt-6.1-luna-sol"
+   "id": "devin/gpt-5-6-terra"
   },
   {
    "id": "gpt-6.1-sol"
@@ -323,7 +284,7 @@
    "id": "gpt-6.1-sol-fast"
   },
   {
-   "id": "gpt-6.1-terra"
+   "id": "devin/gpt-6-1-terra"
   },
   {
    "id": "gpt-6.1-terra-fast"
@@ -344,16 +305,10 @@
    "id": "gpt-6-luna-fast"
   },
   {
-   "id": "gpt-6-sol"
+   "id": "devin/gpt-6-sol"
   },
   {
    "id": "gpt-image-2"
-  },
-  {
-   "id": "gpt-image-2-2k"
-  },
-  {
-   "id": "gpt-image-2-4k"
   },
   {
    "id": "gpt-image-2.5"
@@ -365,6 +320,12 @@
    "id": "gpt-image-2.5-sunburst"
   },
   {
+   "id": "gpt-image-2.6-flare"
+  },
+  {
+   "id": "gpt-image-2.6-sunburst"
+  },
+  {
    "id": "gpt-reserve-fast"
   },
   {
@@ -374,16 +335,7 @@
    "id": "devin/grok-4-7"
   },
   {
-   "id": "happyhorse-1.0-video-edit"
-  },
-  {
-   "id": "happyhorse-1.1-i2v"
-  },
-  {
-   "id": "happyhorse-1.1-r2v"
-  },
-  {
-   "id": "happyhorse-1.1-t2v"
+   "id": "grok-4.7-build-fast"
   },
   {
    "id": "hy3"
@@ -395,7 +347,7 @@
    "id": "kimi-k2.6"
   },
   {
-   "id": "kimi-k2.7"
+   "id": "devin/kimi-k2-7"
   },
   {
    "id": "kimi-k2.7-code"
@@ -729,37 +681,7 @@
    "id": "devin/nemotron-3-ultra"
   },
   {
-   "id": "qwen-audio-3.0-tts-flash"
-  },
-  {
-   "id": "qwen-audio-3.0-tts-plus"
-  },
-  {
-   "id": "qwen-image-2.0"
-  },
-  {
-   "id": "qwen-image-2.0-pro"
-  },
-  {
-   "id": "qwen-image-3.0"
-  },
-  {
-   "id": "qwen-image-3.0-pro"
-  },
-  {
-   "id": "qwen-image-edit-max"
-  },
-  {
-   "id": "qwen3.6-flash"
-  },
-  {
-   "id": "qwen3.6-plus"
-  },
-  {
    "id": "qwen3.7-max"
-  },
-  {
-   "id": "qwen3.7-plus"
   },
   {
    "id": "qwen3.8-flash"
@@ -929,30 +851,6 @@
    ],
    "context": 65536,
    "reasoning": 0
-  },
-  {
-   "id": "wan2.7-i2v"
-  },
-  {
-   "id": "wan2.7-image"
-  },
-  {
-   "id": "wan2.7-image-pro"
-  },
-  {
-   "id": "wan2.7-r2v"
-  },
-  {
-   "id": "wan2.7-t2v"
-  },
-  {
-   "id": "wan2.7-videoedit"
-  },
-  {
-   "id": "wan3.0-video"
-  },
-  {
-   "id": "wan3.0-video-prime"
   },
   {
    "id": "zai-glm-latest",
