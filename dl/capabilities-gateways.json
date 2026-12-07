@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:40:47Z",
+ "generatedAt": "2026-12-07T22:40:49Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -41,7 +41,7 @@
   "hyb": {
    "ok": false,
    "count": 0,
-   "error": "HTTP 403"
+   "error": "HTTP 401"
   },
   "linuxyou": {
    "ok": false,
@@ -688,6 +688,9 @@
   },
   {
    "id": "qwen3.8-max"
+  },
+  {
+   "id": "subq-savant-1.4"
   },
   {
    "id": "devin/swe-1-6"
