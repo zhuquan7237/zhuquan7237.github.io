@@ -41,7 +41,7 @@
   "hyb": {
    "ok": false,
    "count": 0,
-   "error": "HTTP 401"
+   "error": "HTTP 403"
   },
   "linuxyou": {
    "ok": false,
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 13,
+   "count": 12,
    "error": ""
   },
   "subds": {
