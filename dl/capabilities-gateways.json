@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T22:40:49Z",
+ "generatedAt": "2026-12-10T22:40:39Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 12,
+   "count": 7,
    "error": ""
   },
   "subds": {
@@ -79,15 +79,12 @@
    "error": "Expecting value: line 1 column 1 (char 0)"
   },
   "xjm": {
-   "ok": true,
-   "count": 6,
-   "error": ""
+   "ok": false,
+   "count": 0,
+   "error": "HTTP 403"
   }
  },
  "models": [
-  {
-   "id": "awsquick-claude-opus-5.5"
-  },
   {
    "id": "devin/claude-5-fable"
   },
@@ -193,13 +190,10 @@
    "id": "deepseek-v4-pro-0813"
   },
   {
-   "id": "gemini-3.1-pro-preview"
-  },
-  {
    "id": "devin/gemini-3-5-flash"
   },
   {
-   "id": "gemini-3.6-flash"
+   "id": "devin/gemini-3-6-flash"
   },
   {
    "id": "devin/gemini-3-7-flash"
@@ -211,10 +205,10 @@
    "id": "devin/gemini-4-argon"
   },
   {
-   "id": "gemini-4-carbon"
+   "id": "devin/gemini-4-carbon"
   },
   {
-   "id": "gemini-4-hydrogen"
+   "id": "devin/gemini-4-hydrogen"
   },
   {
    "id": "devin/gemini-4-neon"
@@ -333,9 +327,6 @@
   },
   {
    "id": "devin/grok-4-7"
-  },
-  {
-   "id": "grok-4.7-build-fast"
   },
   {
    "id": "hy3"
