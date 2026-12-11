@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-10T22:40:39Z",
+ "generatedAt": "2026-12-11T22:40:47Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -70,7 +70,7 @@
   },
   "syhub": {
    "ok": true,
-   "count": 9,
+   "count": 12,
    "error": ""
   },
   "wb2api": {
@@ -87,6 +87,9 @@
  "models": [
   {
    "id": "devin/claude-5-fable"
+  },
+  {
+   "id": "claude-fable-5"
   },
   {
    "id": "devin/claude-fable-5-1"
