@@ -1,11 +1,11 @@
 {
  "version": 1,
- "generatedAt": "2026-12-11T22:40:47Z",
+ "generatedAt": "2026-12-13T22:41:10Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
    "ok": true,
-   "count": 1,
+   "count": 26,
    "error": ""
   },
   "agentrouter": {
@@ -35,7 +35,7 @@
   },
   "cpa-computer": {
    "ok": true,
-   "count": 61,
+   "count": 64,
    "error": ""
   },
   "hyb": {
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 7,
+   "count": 0,
    "error": ""
   },
   "subds": {
@@ -193,6 +193,9 @@
    "id": "deepseek-v4-pro-0813"
   },
   {
+   "id": "devin/ergo-1-0"
+  },
+  {
    "id": "devin/gemini-3-5-flash"
   },
   {
@@ -257,6 +260,12 @@
    "id": "glm-5v-turbo"
   },
   {
+   "id": "gpt-5.2"
+  },
+  {
+   "id": "gpt-5.3-codex-spark"
+  },
+  {
    "id": "devin/gpt-5-4"
   },
   {
@@ -266,6 +275,9 @@
    "id": "devin/gpt-5-5"
   },
   {
+   "id": "gpt-5.6"
+  },
+  {
    "id": "devin/gpt-5-6-luna"
   },
   {
@@ -273,6 +285,9 @@
   },
   {
    "id": "devin/gpt-5-6-terra"
+  },
+  {
+   "id": "gpt-6"
   },
   {
    "id": "gpt-6.1-sol"
@@ -293,6 +308,9 @@
    "id": "devin/gpt-6-2-sol"
   },
   {
+   "id": "gpt-6.3-astra"
+  },
+  {
    "id": "gpt-6-astra"
   },
   {
@@ -303,6 +321,12 @@
   },
   {
    "id": "devin/gpt-6-sol"
+  },
+  {
+   "id": "gpt-image-1"
+  },
+  {
+   "id": "gpt-image-1.5"
   },
   {
    "id": "gpt-image-2"
@@ -684,9 +708,6 @@
    "id": "qwen3.8-max"
   },
   {
-   "id": "subq-savant-1.4"
-  },
-  {
    "id": "devin/swe-1-6"
   },
   {
@@ -703,6 +724,9 @@
   },
   {
    "id": "devin/swe-2-1-lightning"
+  },
+  {
+   "id": "devin/swe-2-1-priority"
   },
   {
    "id": "devin/swe-2-flash"
