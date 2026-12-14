@@ -1,12 +1,12 @@
 {
  "version": 1,
- "generatedAt": "2026-12-13T22:41:10Z",
+ "generatedAt": "2026-12-14T22:41:10Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
-   "ok": true,
-   "count": 26,
-   "error": ""
+   "ok": false,
+   "count": 0,
+   "error": "HTTP 401"
   },
   "agentrouter": {
    "ok": false,
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 27,
+   "count": 35,
    "error": ""
   },
   "codego": {
@@ -60,13 +60,13 @@
   },
   "subds": {
    "ok": true,
-   "count": 4,
+   "count": 1,
    "error": ""
   },
   "subgpt": {
    "ok": false,
    "count": 0,
-   "error": "HTTP 503"
+   "error": "HTTP 403"
   },
   "syhub": {
    "ok": true,
@@ -260,12 +260,6 @@
    "id": "glm-5v-turbo"
   },
   {
-   "id": "gpt-5.2"
-  },
-  {
-   "id": "gpt-5.3-codex-spark"
-  },
-  {
    "id": "devin/gpt-5-4"
   },
   {
@@ -273,9 +267,6 @@
   },
   {
    "id": "devin/gpt-5-5"
-  },
-  {
-   "id": "gpt-5.6"
   },
   {
    "id": "devin/gpt-5-6-luna"
@@ -287,10 +278,7 @@
    "id": "devin/gpt-5-6-terra"
   },
   {
-   "id": "gpt-6"
-  },
-  {
-   "id": "gpt-6.1-sol"
+   "id": "devin/gpt-6-1-sol"
   },
   {
    "id": "gpt-6.1-sol-fast"
@@ -308,10 +296,10 @@
    "id": "devin/gpt-6-2-sol"
   },
   {
-   "id": "gpt-6.3-astra"
+   "id": "devin/gpt-6-3-astra"
   },
   {
-   "id": "gpt-6-astra"
+   "id": "devin/gpt-6-astra"
   },
   {
    "id": "devin/gpt-6-luna"
@@ -321,12 +309,6 @@
   },
   {
    "id": "devin/gpt-6-sol"
-  },
-  {
-   "id": "gpt-image-1"
-  },
-  {
-   "id": "gpt-image-1.5"
   },
   {
    "id": "gpt-image-2"
@@ -339,12 +321,6 @@
   },
   {
    "id": "gpt-image-2.5-sunburst"
-  },
-  {
-   "id": "gpt-image-2.6-flare"
-  },
-  {
-   "id": "gpt-image-2.6-sunburst"
   },
   {
    "id": "gpt-reserve-fast"
@@ -362,6 +338,9 @@
    "id": "hy4-preview"
   },
   {
+   "id": "kimi-k2.5"
+  },
+  {
    "id": "kimi-k2.6"
   },
   {
@@ -371,13 +350,19 @@
    "id": "kimi-k2.7-code"
   },
   {
-   "id": "kimi-k2.8"
+   "id": "kimi/kimi-k2.7-code-highspeed"
+  },
+  {
+   "id": "kimi/kimi-k2.8-preview"
   },
   {
    "id": "kimi-k3"
   },
   {
    "id": "kimi-k3.1-pro"
+  },
+  {
+   "id": "kimi/kimi-k3.1-pro-highspeed"
   },
   {
    "id": "magistral-medium-latest",
