@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-15T22:40:18Z",
+ "generatedAt": "2026-12-16T22:40:20Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 39,
+   "count": 29,
    "error": ""
   },
   "codego": {
@@ -50,7 +50,7 @@
   },
   "mistral": {
    "ok": true,
-   "count": 63,
+   "count": 62,
    "error": ""
   },
   "relayfor": {
@@ -167,12 +167,6 @@
   },
   {
    "id": "deepseek-flash"
-  },
-  {
-   "id": "deepseek-r1-distill-llama-70b"
-  },
-  {
-   "id": "deepseek-r1-distill-qwen-1.5b"
   },
   {
    "id": "deepseek-v4.1-flash"
@@ -371,9 +365,6 @@
    "id": "hy4-preview"
   },
   {
-   "id": "kimi-k2.5"
-  },
-  {
    "id": "kimi-k2.6"
   },
   {
@@ -383,19 +374,13 @@
    "id": "kimi-k2.7-code"
   },
   {
-   "id": "kimi/kimi-k2.7-code-highspeed"
-  },
-  {
-   "id": "kimi/kimi-k2.8-preview"
+   "id": "kimi-k2.8"
   },
   {
    "id": "kimi-k3"
   },
   {
    "id": "kimi-k3.1-pro"
-  },
-  {
-   "id": "kimi/kimi-k3.1-pro-highspeed"
   },
   {
    "id": "magistral-medium-latest",
@@ -917,15 +902,6 @@
   },
   {
    "id": "zai-glm-5-3-flash",
-   "modalities": [
-    "text",
-    "image"
-   ],
-   "context": 1048576,
-   "reasoning": 1
-  },
-  {
-   "id": "zai-glm-5-4",
    "modalities": [
     "text",
     "image"
