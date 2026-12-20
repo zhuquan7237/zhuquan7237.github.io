@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-17T22:40:54Z",
+ "generatedAt": "2026-12-20T22:40:18Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 29,
+   "count": 27,
    "error": ""
   },
   "codego": {
@@ -55,7 +55,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 2,
+   "count": 4,
    "error": ""
   },
   "subds": {
@@ -85,6 +85,9 @@
   }
  },
  "models": [
+  {
+   "id": "auto"
+  },
   {
    "id": "devin/claude-5-fable"
   },
@@ -137,22 +140,26 @@
    "id": "deepseek-flash"
   },
   {
-   "id": "deepseek-v4.1-flash"
+   "id": "deepseek-v4.1-flash",
+   "context": 128000
   },
   {
-   "id": "deepseek-v4.1-flash-1017"
+   "id": "deepseek-v4.1-flash-1017",
+   "context": 128000
   },
   {
    "id": "deepseek-v4.1-flash-1214"
   },
   {
-   "id": "deepseek-v4-flash"
+   "id": "deepseek-v4-flash",
+   "context": 128000
   },
   {
    "id": "deepseek-v4-flash-0731"
   },
   {
-   "id": "deepseek-v4-pro"
+   "id": "deepseek-v4-pro",
+   "context": 128000
   },
   {
    "id": "deepseek-v4-pro-0813"
@@ -185,28 +192,26 @@
    "id": "devin/gemini-4-neon"
   },
   {
-   "id": "glm-5.1"
-  },
-  {
-   "id": "glm-5.2"
+   "id": "glm-5.2",
+   "context": 128000
   },
   {
    "id": "devin/glm-5-2-1m"
   },
   {
-   "id": "glm-5.3"
+   "id": "glm-5.3",
+   "context": 128000
   },
   {
-   "id": "glm-5.3-flash"
-  },
-  {
-   "id": "glm-5.3-flashx"
+   "id": "glm-5.3-flash",
+   "context": 128000
   },
   {
    "id": "glm-5.4"
   },
   {
-   "id": "glm-5v-turbo"
+   "id": "glm-5v-turbo",
+   "context": 128000
   },
   {
    "id": "gpt-5.2"
@@ -311,7 +316,8 @@
    "id": "hy4-preview"
   },
   {
-   "id": "kimi-k2.6"
+   "id": "kimi-k2.6",
+   "context": 262144
   },
   {
    "id": "devin/kimi-k2-7"
@@ -326,7 +332,8 @@
    "id": "kimi-k3"
   },
   {
-   "id": "kimi-k3.1-pro"
+   "id": "kimi-k3.1-pro",
+   "context": 262144
   },
   {
    "id": "mimo-v2.5"
