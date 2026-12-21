@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-20T22:40:18Z",
+ "generatedAt": "2026-12-21T22:40:12Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "a600": {
@@ -25,7 +25,7 @@
   },
   "api8888": {
    "ok": true,
-   "count": 27,
+   "count": 29,
    "error": ""
   },
   "codego": {
@@ -358,6 +358,9 @@
   },
   {
    "id": "minimax-m3.1-flash"
+  },
+  {
+   "id": "minimax-m4"
   },
   {
    "id": "devin/muse-wonder-1-0"
