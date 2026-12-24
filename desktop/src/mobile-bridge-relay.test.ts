@@ -92,4 +92,29 @@ describe('mobile relay upstream websocket channel', () => {
     expect(response.bin).toBe(false);
     expect(JSON.parse(Buffer.from(response.b64, 'base64').toString('utf8'))).toMatchObject({ kind: 'hello' });
   }, 10000);
+  it('closes stale upstream device streams when the relay link disappears', async () => {
+    let closedAtEngine = false;
+    engine = createServer();
+    engine.on('upgrade', (req, raw, head) => {
+      const conn = acceptUpgrade(req, raw, head, { onMessage() {}, onClose() { closedAtEngine = true; } });
+      if (conn) sockets.push(conn);
+    });
+    const enginePort = await listen(engine);
+    let desktop: WsConnection | undefined;
+    let established = false;
+    relay = createServer();
+    relay.on('upgrade', (req, raw, head) => {
+      desktop = acceptUpgrade(req, raw, head, { onMessage(_c,text) {const frame=JSON.parse(text); if(frame.t==='up'&&frame.ok) established=true;}, onClose() {} });
+      if (desktop) sockets.push(desktop);
+    });
+    const relayPort = await listen(relay);
+    link = startRelayLink({ candidates: [{ url: `ws://127.0.0.1:${relayPort}` }], deviceKey: 'fixture-key', secret: 'fixture-secret', localPort: enginePort });
+    await until(() => !!desktop && link?.status() === 'online');
+    desktop!.send(JSON.stringify({ t: 'up', id: 'temp', url: '/mobile/events?token=fixture' }));
+    await until(() => established);
+    desktop!.close();
+    await until(() => closedAtEngine);
+    expect(link.status()).not.toBe('online');
+  }, 10000);
+
 });

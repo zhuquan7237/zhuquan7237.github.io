@@ -59,6 +59,7 @@ describe('mobile bridge actual engine-event to WebSocket progress', () => {
   let upgrade: any;
   let authToken: string;
   let currentEpoch: string;
+  let registered: Array<{ path: string; auth?: string; handler?: Function }>;
   beforeEach(() => {
     vi.useFakeTimers();
     home = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'dsh-bridge-events-'));
@@ -71,7 +72,8 @@ describe('mobile bridge actual engine-event to WebSocket progress', () => {
     store.devices.push({ id: 'test-device', name: 'test', platform: 'test', tokenHash: auth.tokenHash, scopes: ['read'], createdAt: 1, lastSeenAt: 1 });
     writeStore(store);
     events = new Map();
-    const server = { register() {}, registerUpgrade(route: any) { upgrade = route.handler; } };
+    registered = [];
+    const server = { register(route: any) { registered.push(route); }, registerUpgrade(route: any) { registered.push(route); upgrade = route.handler; } };
     const ctx = { get(name: string) { return name === 'webServer' ? server : undefined; }, on(name: string, fn: any) { events.set(name, fn); }, inject() {} };
     apply(ctx as any);
     ws = new FakeSocket();
@@ -95,6 +97,12 @@ describe('mobile bridge actual engine-event to WebSocket progress', () => {
     socket.frames.length = 0;
     return socket;
   }
+
+  it('uses the bridge device token or pair code only on public mobile routes; desktop management stays engine-authenticated', () => {
+    expect(registered.filter(route => route.path === '/mobile' || route.path.startsWith('/mobile/')).every(route => route.auth === 'anonymous')).toBe(true);
+    expect(registered.find(route => route.path === '/mobile-local')?.auth).not.toBe('anonymous');
+    expect(registered.find(route => route.path === '/mobile/events')?.auth).toBe('anonymous');
+  });
 
   it('marks stream start as waiting and flushes first actual reasoning immediately without exposing content', () => {
     hello(); ws.frames.length = 0;

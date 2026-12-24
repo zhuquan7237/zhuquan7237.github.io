@@ -198,8 +198,10 @@ export function acceptUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer
       // Continuation (0x0) and binary (0x2) frames are not part of this protocol.
     }
   })
+  let finished = false
   const finish = (): void => {
-    if (!open) return
+    if (finished) return
+    finished = true
     open = false
     handlers.onClose(connection)
   }

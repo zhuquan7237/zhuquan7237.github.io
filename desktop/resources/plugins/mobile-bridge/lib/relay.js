@@ -64,6 +64,7 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
     let openedAt = 0;
     const timers = new Set();
     const channels = new Map();
+    const closeChannels = () => { const active = [...channels.values()]; channels.clear(); for (const ch of active) ch.close(); };
     const note = (line) => log(`[中继] ${line}`);
 
     const schedule = () => {
@@ -115,6 +116,8 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
                 return;
             note(`${candidate.label ?? candidate.name} 握手超时，换下一条线路`);
             attempt += 1;
+            state = 'offline';
+            closeChannels();
             const stale = socket;
             socket = null;
             try {
@@ -134,6 +137,7 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
             note(`已挂上中继（${candidate.label ?? candidate.name}）`);
         });
         socket.addEventListener('message', (event) => {
+            if (closed || mine !== attempt) return;
             if (typeof event.data !== 'string')
                 return;
             let frame;
@@ -174,9 +178,10 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
         });
         socket.addEventListener('close', (event) => {
             clearTimeout(guard);
-            state = 'offline';
             if (closed || mine !== attempt)
                 return;
+            state = 'offline';
+            closeChannels();
             // 以前这里一声不响：链路掉了日志里什么都看不到，只能靠中继侧的「设备下线」
             // 反推。掉线原因和耗时必须留痕，否则「手机一直转圈」永远查不动。
             note(`连接断开（${candidate.label ?? candidate.name}，code=${event?.code ?? '?'}）`);
@@ -189,12 +194,13 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
         socket.addEventListener('error', () => { /* close 会接手 */ });
     };
 
-    const reply = (frame, payload) => {
-        if (socket?.readyState === 1)
-            socket.send(JSON.stringify({ t: 'res', id: frame.id, ...payload }));
+    const reply = (frame, payload, owner = socket) => {
+        if (owner === socket && owner?.readyState === 1)
+            owner.send(JSON.stringify({ t: 'res', id: frame.id, ...payload }));
     };
 
     const handleRequest = (frame) => {
+        const owner = socket;
         let target;
         try {
             target = new URL(String(frame.url ?? '/'), `http://127.0.0.1:${localPort}`);
@@ -225,18 +231,21 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
                 status: up.statusCode ?? 502,
                 headers: up.headers,
                 body: Buffer.concat(chunks).toString('base64'),
-            }));
+            }, owner));
         });
         upstream.on('error', (error) => {
             note(`打到本机桥接失败：${error.message}`);
-            reply(frame, { status: 502, headers: { 'content-type': 'text/plain' }, body: '' });
+            reply(frame, { status: 502, headers: { 'content-type': 'text/plain' }, body: '' }, owner);
         });
+        upstream.setTimeout(90000, () => upstream.destroy(new Error('本机桥接响应超时')));
         if (body)
             upstream.write(body);
         upstream.end();
     };
 
     const handleUpgrade = (frame) => {
+        const owner = socket;
+        channels.get(frame.id)?.close();
         // 升级同样只放行 /mobile 面：以前 upgrade 分支完全不过滤路径。
         let upgradePath = '';
         try {
@@ -273,7 +282,7 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
             ws.send(data.bin === true ? bytes : bytes.toString('utf8'));
         };
         ws.binaryType = 'arraybuffer';
-        channels.set(frame.id, {
+        const channel = {
             send: (data) => {
                 if (ws.readyState === 1) {
                     deliver(data);
@@ -296,8 +305,10 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
                 }
                 catch { /* 已断 */ }
             },
-        });
+        };
+        channels.set(frame.id, channel);
         ws.addEventListener('open', () => {
+            if (channels.get(frame.id) !== channel || socket !== owner || owner?.readyState !== 1) { ws.close(); return; }
             if (socket?.readyState === 1)
                 socket.send(JSON.stringify({ t: 'up', id: frame.id, ok: true }));
             for (const data of pending) deliver(data);
@@ -305,14 +316,16 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
             pendingBytes = 0;
         });
         ws.addEventListener('message', (event) => {
+            if (channels.get(frame.id) !== channel || socket !== owner) return;
             const binary = typeof event.data !== 'string';
             const raw = Buffer.from(event.data);
             if (socket?.readyState === 1)
                 socket.send(JSON.stringify({ t: 'data', id: frame.id, bin: binary, b64: raw.toString('base64') }));
         });
         ws.addEventListener('close', () => {
+            if (channels.get(frame.id) !== channel) return;
             channels.delete(frame.id);
-            if (socket?.readyState === 1)
+            if (socket === owner && socket?.readyState === 1)
                 socket.send(JSON.stringify({ t: 'close', id: frame.id, code: 1000, reason: '' }));
         });
         ws.addEventListener('error', () => { /* close 会接手 */ });
@@ -371,6 +384,7 @@ export function startRelayLink({ candidates, deviceKey, secret, localPort, log =
             state = 'offline';
             for (const timer of timers)
                 clearTimeout(timer);
+            closeChannels();
             try {
                 socket?.close();
             }

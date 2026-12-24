@@ -101,6 +101,30 @@ describe("pairing snapshot", () => {
     expect(snapshot.qrSvg).toContain("<svg");
   });
 
+  it("prefers the actual relay even when a stale manual public URL is configured", async () => {
+    const bridge = await fakeBridge({ pairCode: "1a2b3c4d", pairExpiresAt: Date.now() + 60000, phoneUrl: "https://nav-cn.zhuquan.xyz/m/fixture", devices: [] });
+    const snapshot = await readPairingSnapshot({ bridgeBase: bridge.base, publicUrl: "https://m.example.com" });
+    expect(snapshot.pairLink).toBe("https://nav-cn.zhuquan.xyz/m/fixture/mobile/?pair=1A2B-3C4D");
+  });
+  it("authenticates local management with the private launch token without leaking it", async () => {
+    let exchanged = 0;
+    const calls: string[] = [];
+    const server = createServer((req, res) => {
+      calls.push(req.url ?? "");
+      if (req.url === "/?token=fixture-only") { exchanged++; res.writeHead(303, { location: "./", "set-cookie": "dsh-auth-fixture=session; Path=/; HttpOnly" }); res.end(); return; }
+      if (req.headers.cookie !== "dsh-auth-fixture=session") { res.writeHead(401); res.end("unauthorized"); return; }
+      res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ pairCode: null, devices: [] }));
+    });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    closers.push(() => new Promise<void>(resolve => server.close(() => resolve())));
+    const port = (server.address() as { port: number }).port;
+    const base = `http://127.0.0.1:${port}/?token=fixture-only`;
+    expect((await readPairingSnapshot({bridgeBase:base, publicUrl:""})).ok).toBe(true);
+    expect((await readPairingSnapshot({bridgeBase:base, publicUrl:""})).ok).toBe(true);
+    expect(exchanged).toBe(1);
+    expect(calls.filter(x => x.startsWith("/mobile-local/")).every(x => !x.includes("token"))).toBe(true);
+  });
+
   it("turns a live code into a formatted code, link and QR", async () => {
     const bridge = await fakeBridge({
       pairCode: "1a2b3c4d",
@@ -151,7 +175,7 @@ describe("pairing snapshot", () => {
   it("does not build a QR without a reachable address", async () => {
     const bridge = await fakeBridge({ pairCode: "1a2b3c4d", pairExpiresAt: Date.now() + 60_000, publicUrl: "" });
     const snapshot = await readPairingSnapshot({ bridgeBase: bridge.base, publicUrl: "" });
-    expect(snapshot.pairLink).toBe("http://127.0.0.1/mobile/?pair=1A2B-3C4D");
+    expect(snapshot.pairLink).toBeNull();
     expect(snapshot.qrSvg).toBeNull();
     expect(snapshot.pairCode).toBe("1A2B-3C4D");
   });

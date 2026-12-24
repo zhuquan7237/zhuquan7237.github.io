@@ -564,8 +564,8 @@ function failurePayload(error: unknown): { code: string; message: string; detail
  */
 export function apply(ctx: Context, config: { publicUrl?: string } = {}): void {
   const webServer = ctx.get('webServer') as unknown as {
-    register: (route: { kind: 'exact' | 'prefix'; path: string; handler: (req: HttpRequest, res: HttpResponse) => void }) => void
-    registerUpgrade?: (route: { kind?: 'exact' | 'prefix'; path: string; handler: (req: HttpRequest, socket: unknown, head: Buffer) => void }) => void
+    register: (route: { kind: 'exact' | 'prefix'; path: string; auth?: 'anonymous' | 'required'; handler: (req: HttpRequest, res: HttpResponse) => void }) => void
+    registerUpgrade?: (route: { kind?: 'exact' | 'prefix'; path: string; auth?: 'anonymous' | 'required'; handler: (req: HttpRequest, socket: unknown, head: Buffer) => void }) => void
   }
   const credentials = ctx.get('credentials') as unknown as
     | {
@@ -1412,11 +1412,22 @@ export function apply(ctx: Context, config: { publicUrl?: string } = {}): void {
     }
     if (engineAuthCookie !== null && Date.now() < engineAuthExpiry) return engineAuthCookie
     const connection = connectionService ?? (ctx.get('connection') as unknown as { authenticatedUrl?: (base: string) => string } | undefined)
-    const authed = typeof connection?.authenticatedUrl === 'function' ? connection.authenticatedUrl(`http://127.0.0.1:${currentPort()}`) : ''
+    const base = `http://127.0.0.1:${currentPort()}`
+    let authed = typeof connection?.authenticatedUrl === 'function' ? connection.authenticatedUrl(base) : ''
+    if (authed === '') {
+      const entries: Array<{ label?: string; url?: string }> = []
+      // dsh >= 0.3 provides auth URLs via webserver/entry-url instead of connection.authenticatedUrl.
+      const eventCtx = ctx as unknown as { emit?: (receiver: unknown, name: string, baseUrl: string, entries: Array<{ label?: string; url?: string }>) => void }
+      eventCtx.emit?.(webServer, 'webserver/entry-url', base, entries)
+      authed = entries.find((entry) => {
+        try { const url = new URL(entry.url ?? ''); return url.origin === base && url.searchParams.has('token') }
+        catch { return false }
+      })?.url ?? ''
+    }
     const token = ((): string => {
       try {
         const url = new URL(authed)
-        for (const value of url.searchParams.values()) return value
+        return url.searchParams.get('token') ?? ''
       } catch {
         // fallthrough
       }
@@ -1749,14 +1760,14 @@ export function apply(ctx: Context, config: { publicUrl?: string } = {}): void {
    */
   const relayBase = (): string => {
     if (relayLink === null || relayKey === '') return ''
-    if (relayLink.status() === 'offline') return ''
+    if (relayLink.status() !== 'online') return ''
     return `https://nav-cn.zhuquan.xyz/m/${relayKey}`
   }
 
   const lanBase = (): string => (lanAddress === '' ? '' : `http://${lanAddress}:${LAN_PORT}`)
 
   /** 配对二维码/链接用的基地址。 */
-  const phoneBase = (): string => relayBase() || publicUrl() || lanBase()
+  const phoneBase = (): string => relayBase() || lanBase() || publicUrl()
 
   const pairingUrl = (code: string): string => {
     const base = phoneBase()
@@ -1914,7 +1925,8 @@ document.addEventListener('click', async (event) => {
         sendJson(res, 200, localState())
         return
       }
-      if (path.startsWith('/rotate')) {
+      if (path === '/rotate') {
+        if (req.method !== 'POST') { sendJson(res, 405, { ok: false, code: 'E_METHOD', message: '配对码必须通过 POST 生成' }); return }
         const store = load()
         const pairing = issuePairing(store)
         save(store)
@@ -2156,7 +2168,9 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/pair`,
+    auth: 'anonymous',
     handler: (req, res) => {
+      if (req.method !== 'POST') { sendJson(res, 405, { ok: false, code: 'E_METHOD', message: '配对必须通过 POST' }); return }
       void (async () => {
         try {
           const body = await readJsonBody(req)
@@ -2219,6 +2233,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/meta`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device) => {
       const check = requireScope(device, 'read')
       if (!check.ok) {
@@ -2246,6 +2261,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: `${PUBLIC_PREFIX}/attachments`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device) => {
       const check = requireScope(device, 'read')
       if (!check.ok) {
@@ -2332,6 +2348,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: `${PUBLIC_PREFIX}/transfer`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device) => {
       const rest = pathAfter(req.url, `${PUBLIC_PREFIX}/transfer`)
       const seg = rest.split('/').filter((p) => p !== '')
@@ -2556,6 +2573,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/sessions`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       const check = requireScope(device, 'read')
       if (!check.ok) {
@@ -2605,6 +2623,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: `${PUBLIC_PREFIX}/sessions`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       const rest = pathAfter(req.url, `${PUBLIC_PREFIX}/sessions`)
       const parts = rest.split('/').filter((part) => part !== '')
@@ -2823,6 +2842,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/network`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       if (req.method === 'GET') {
         const check = requireScope(device, 'read')
@@ -2862,6 +2882,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/network/restart`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device) => {
       const check = requireScope(device, 'config')
       if (!check.ok) {
@@ -2881,6 +2902,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/models`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       if (req.method === 'GET') {
         const check = requireScope(device, 'read')
@@ -3069,6 +3091,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/models/sync`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device) => {
       const check = requireScope(device, 'config')
       if (!check.ok) {
@@ -3172,6 +3195,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/models/pull`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device, body) => {
       const check = requireScope(device, 'config')
       if (!check.ok) {
@@ -3203,6 +3227,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/credentials`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       const check = requireScope(device, 'config')
       if (!check.ok) {
@@ -3231,6 +3256,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/devices`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device) => {
       const check = requireScope(device, 'admin')
       if (!check.ok) {
@@ -3248,6 +3274,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: `${PUBLIC_PREFIX}/devices`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device) => {
       const check = requireScope(device, 'admin')
       if (!check.ok) {
@@ -3277,6 +3304,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/questions`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device) => {
       const check = requireScope(device, 'read')
       if (!check.ok) {
@@ -3294,6 +3322,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/questions/answer`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device, body) => {
       const check = requireScope(device, 'prompt')
       if (!check.ok) {
@@ -3315,6 +3344,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/approvals`,
+    auth: 'anonymous',
     handler: guarded(async (_req, res, device) => {
       const check = requireScope(device, 'read')
       if (!check.ok) {
@@ -3333,6 +3363,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'exact',
     path: `${PUBLIC_PREFIX}/rpc`,
+    auth: 'anonymous',
     handler: guarded(async (req, res, device, body) => {
       const method = String(body.method ?? '')
       if (method === '') {
@@ -3465,6 +3496,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: FS_PREFIX,
+    auth: 'anonymous',
     handler: (req, res) => {
       void (async () => {
         const rest = pathAfter(req.url, FS_PREFIX)
@@ -3553,6 +3585,7 @@ document.addEventListener('click', async (event) => {
   webServer.register({
     kind: 'prefix',
     path: PUBLIC_PREFIX,
+    auth: 'anonymous',
     handler: (req, res) => {
       let rel = pathAfter(req.url, PUBLIC_PREFIX)
       // API paths never fall through to static serving.
@@ -3597,6 +3630,7 @@ document.addEventListener('click', async (event) => {
     registerUpgrade.call(webServer, {
       kind: 'exact',
       path: `${PUBLIC_PREFIX}/events`,
+      auth: 'anonymous',
       handler: (req, socket, head) => {
         const auth = authenticate(req)
         if ('error' in auth) {

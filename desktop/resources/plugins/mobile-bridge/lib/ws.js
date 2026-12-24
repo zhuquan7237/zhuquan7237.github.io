@@ -173,9 +173,11 @@ export function acceptUpgrade(req, socket, head, handlers) {
             // Continuation (0x0) and binary (0x2) frames are not part of this protocol.
         }
     });
+    let finished = false;
     const finish = () => {
-        if (!open)
+        if (finished)
             return;
+        finished = true;
         open = false;
         handlers.onClose(connection);
     };

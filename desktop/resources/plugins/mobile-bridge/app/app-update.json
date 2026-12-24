@@ -1,9 +1,9 @@
 {
-  "version": "0.6.3",
-  "versionCode": 119,
-  "apkUrl": "https://m.zhuquan.xyz/mobile/dsh-mobile.apk",
-  "sha256": "c7bea46c36a007fd4a8bd9a14f2eac316e1409c10f594db81539bdbc8e7e9359",
-  "size": 3742243,
-  "notes": "手机端现在能看到并使用电脑端官方登录的 DeepSeek 模型：模型列表会列出引擎自己的提供商（官方账号登录 / 官方 API key），可直接切换与设为新对话默认；这些提供商在模型页标为「只读」，不会误删或写坏电脑端配置。思考强度补上「关」，默认档位跟随引擎。另修复模型菜单把第一档误当默认的问题。",
-  "publishedAt": "2026-11-05T11:57:20+08:00"
+  "version": "0.6.4",
+  "versionCode": 120,
+  "apkUrl": "https://relay.zhuquan.xyz/dl/dsh-mobile.apk",
+  "sha256": "613e76faf9798c861444843701ce5353e8b9238eab69129a8bf824220909ea4d",
+  "size": 3758963,
+  "notes": "修复新版 Harness 配对与连接、流式事件恢复；优化横竖屏、配对诊断、图片/SVG 和会话显示。",
+  "publishedAt": "2026-12-24T17:21:19.9182890+08:00"
 }

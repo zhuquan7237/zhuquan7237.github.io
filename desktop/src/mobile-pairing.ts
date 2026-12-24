@@ -69,6 +69,37 @@ export function qrSvg(payload: string): string {
   return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
 
+/** Loopback bridge management retains engine authentication. Legacy engines
+ * can respond without a cookie; newer engines exchange the private launch URL
+ * only on 401. No token or cookie is ever passed to the phone or an outside host. */
+const bridgeCookies = new Map<string, string>();
+export async function fetchBridgeLocal(bridgeBase: string, path: string, init: RequestInit = {}): Promise<Response> {
+  const base = bridgeOrigin(bridgeBase);
+  if (!base || !path.startsWith("/mobile-local/")) throw new Error("Invalid local bridge endpoint");
+  const parsed = new URL(base);
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname)) throw new Error("Local bridge requires loopback");
+  const launch = new URL(bridgeBase);
+  const token = launch.searchParams.get("token");
+  const cacheKey = bridgeBase;
+  const request = (cookie?: string) => {
+    const headers = new Headers(init.headers);
+    if (cookie) headers.set("cookie", cookie);
+    return fetch(`${base}${path}`, { ...init, headers, redirect: "manual" });
+  };
+  let response = await request(bridgeCookies.get(cacheKey));
+  if (response.status !== 401 || !token) return response;
+  const authURL = new URL(base);
+  authURL.searchParams.set("token", token);
+  const exchange = await fetch(authURL, { redirect: "manual", signal: init.signal });
+  const cookies = exchange.headers.getSetCookie().map((value) => value.split(";", 1)[0]).filter((value) => value.startsWith("dsh-auth-"));
+  if (exchange.status !== 303 || cookies.length === 0) return response;
+  bridgeCookies.clear();
+  bridgeCookies.set(cacheKey, cookies.join("; "));
+  await response.body?.cancel();
+  response = await request(bridgeCookies.get(cacheKey));
+  return response;
+}
+
 async function bridgeFetch(
   bridgeBase: string,
   path: string,
@@ -79,7 +110,7 @@ async function bridgeFetch(
   // An empty base would turn into a relative URL and fail with a parser error
   // that says nothing to the person reading the settings window.
   if (base === "") throw new Error("引擎地址为空：引擎可能还没起来。");
-  const response = await fetch(`${base}${path}`, {
+  const response = await fetchBridgeLocal(bridgeBase, path, {
     method: init.method ?? "GET",
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -160,11 +191,8 @@ export async function readPairingSnapshot(options: {
     // Prefer the bridge-computed phoneUrl: that is the relay (or domestic direct)
     // address, so the QR works from any network the phone happens to be on. Only
     // fall back to publicUrl (older bridges) and then to whatever came back.
-    const base =
-      publicUrl !== ""
-        ? publicUrl
-        : String(raw.phoneUrl ?? raw.publicUrl ?? "").trim();
-    const link = codeLive ? pairingLink(base !== "" ? base : "http://127.0.0.1", code) : null;
+    const base = String(raw.phoneUrl ?? "").trim() || publicUrl || String(raw.publicUrl ?? "").trim();
+    const link = codeLive && base !== "" ? pairingLink(base, code) : null;
     return {
       ok: true,
       publicUrl,

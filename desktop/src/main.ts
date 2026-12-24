@@ -34,7 +34,7 @@ import { createMarketService, type MarketService } from "./market/service";
 import { DSH1024_SOURCE, type CatalogSource } from "./market/catalog";
 import { explainFirstRunError } from "./first-run-error";
 import { appIconFile, installUserShortcuts, needsUserShortcuts } from "./desktop-integration";
-import { readPairingSnapshot, rotatePairing, revokePairingDevice } from "./mobile-pairing";
+import { fetchBridgeLocal, readPairingSnapshot, rotatePairing, revokePairingDevice } from "./mobile-pairing";
 import { engineNetworkEnv, readBridgeNetwork } from "./network-env";
 import {
   DESKTOP_DOWNLOAD_PAGE,
@@ -71,7 +71,6 @@ import {
   DEFAULT_SETTINGS,
   DSH_PACKAGE,
   NPM_REGISTRY,
-  bridgeOrigin,
   chromiumAcceptLang,
   compareVersions,
   harnessLocaleEnv,
@@ -1791,11 +1790,10 @@ if (linuxReady) {
       shellLog(
         uiText("log.shellLocale", { locale: shellLocale, source: settings.locale ? "setting" : "system" }),
       );
-      /** Loopback base of the running engine; origin only — query/token must not leak in. */
-      // 环回 REST 的基地址：必须去 token/query/尾斜杠（用 origin）——running.url
-      // 来自 `dsh web: http://127.0.0.1:<port>/?token=…`，原样拼接会让请求落到
-      // 「未认证的根路径」上（纯文本响应），设置页的 transfer/配对卡片全挂。
-      const bridgeBaseUrl = (): string => bridgeOrigin(running?.url ?? "");
+      // The private launch URL stays in the main process. fetchBridgeLocal
+      // strips its query from endpoint URLs and exchanges it for a loopback-only
+      // engine cookie on newer engines; it never goes to the phone.
+      const bridgeBaseUrl = (): string => running?.url ?? "";
       ipcMain.handle("app:version", () => app.getVersion());
       ipcMain.handle("settings:get", () => settings);
       ipcMain.handle("settings:save", async (_event, next: DesktopSettings) => {
@@ -1864,7 +1862,7 @@ if (linuxReady) {
         const base = bridgeBaseUrl();
         if (base === "") return { ok: false, error: "引擎还没起来，稍等一下再试。", items: [], dir: "" };
         try {
-          const res = await fetch(`${base}/mobile-local/transfer/list`);
+          const res = await fetchBridgeLocal(base, "/mobile-local/transfer/list");
           return await res.json();
         } catch (error) {
           return { ok: false, error: error instanceof Error ? error.message : String(error), items: [], dir: "" };
@@ -1878,7 +1876,7 @@ if (linuxReady) {
         const base = bridgeBaseUrl();
         if (base === "") return { ok: false, error: "引擎还没起来，稍等一下再试。", added: [], refused: [] };
         try {
-          const res = await fetch(`${base}/mobile-local/transfer/add`, {
+          const res = await fetchBridgeLocal(base, "/mobile-local/transfer/add", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ paths: picked.filePaths }),
@@ -1892,7 +1890,7 @@ if (linuxReady) {
         const base = bridgeBaseUrl();
         if (base === "") return { ok: false, error: "引擎还没起来，稍等一下再试。" };
         try {
-          const res = await fetch(`${base}/mobile-local/transfer/delete`, {
+          const res = await fetchBridgeLocal(base, "/mobile-local/transfer/delete", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ id: String(id ?? "") }),
