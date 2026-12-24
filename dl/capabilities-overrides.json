@@ -40,6 +40,15 @@
         "xhigh",
         "max"
       ]
+    },
+    {
+      "id": "mistral/mistral-5-0-flash",
+      "alias_of": "mistral-5-flash",
+      "_why": "magpie 网关把 Mistral 5 Flash 命名为 mistral/mistral-5-0-flash（公共目录与官方都叫 mistral-5-flash）。实测该 id：带图请求 200（prompt_tokens 17→84）、reasoning_effort none 被 400 拒绝并列出 supported values [low, high, max]，与 mistral-5-flash 规格一致；magpie /v1/models 对该条漏写 context/modalities 并把 reasoning 标成 false，所以用 alias 走手工优先级覆盖。"
+    },
+    {
+      "id": "mistral/mistral-5-0-nano",
+      "alias_of": "mistral-5-nano"
     }
   ]
 }

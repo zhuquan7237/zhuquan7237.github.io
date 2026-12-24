@@ -409,17 +409,21 @@ async function main() {
   // Authority: a hand-written override beats the directories, and the directory
   // that carries per-provider limits beats the one that mirrors a single router.
   const layers = [];
+  const aliases = [];
   if (existsSync(OVERRIDES)) {
     const raw = JSON.parse(readFileSync(OVERRIDES, "utf8"));
     const rows = Array.isArray(raw?.models) ? raw.models : [];
-    layers.push(["manual", rows.map((row) => ({
+    const direct = rows.filter((row) => !(typeof row?.alias_of === "string" && row.alias_of.trim()));
+    const aliasRows = rows.filter((row) => typeof row?.alias_of === "string" && row.alias_of.trim() && row.id);
+    for (const row of aliasRows) aliases.push({ id: String(row.id), of: String(row.alias_of).trim() });
+    layers.push(["manual", direct.map((row) => ({
       id: String(row?.id ?? ""),
       modalities: engineModalities(row?.modalities),
       context: positive(row?.context),
       output: positive(row?.output),
       reasoning: row?.reasoning === undefined ? undefined : Array.isArray(row.reasoning) ? engineEfforts(row.reasoning) : positive(row.reasoning),
     }))]);
-    console.log(`overrides ${rows.length}`);
+    console.log(`overrides ${direct.length} (aliases ${aliases.length})`);
   }
   if (existsSync(GATEWAYS)) {
     const raw = JSON.parse(readFileSync(GATEWAYS, "utf8"));
@@ -481,6 +485,22 @@ async function main() {
     const extra = decideReasoning(softEvidence.get(key), key);
     if (extra !== undefined && (entry.r === undefined || (entry.r === 1 && Array.isArray(extra)))) {
       entry.r = extra;
+    }
+  }
+
+  // Hand-written aliases: a gateway that renames Mistral 5 Flash to
+  // `mistral/mistral-5-0-flash` gets the public model's entry, with manual
+  // authority because the gateway's own listing omitted or misstated fields.
+  for (const alias of aliases) {
+    const target = keys[normalizeModelId(alias.of)];
+    if (!target) {
+      problems.push(`alias ${alias.id}: ${alias.of} is not in the catalogue`);
+      continue;
+    }
+    for (const key of keysFor(alias.id, normalizeModelId)) {
+      const entry = (keys[key] ??= { i: target.i ?? alias.id });
+      for (const field of ["m", "c", "o", "r"]) if (target[field] !== undefined) entry[field] = target[field];
+      entry.s = "manual";
     }
   }
 
