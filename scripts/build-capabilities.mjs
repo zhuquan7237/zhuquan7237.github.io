@@ -33,7 +33,19 @@ const require = createRequire(import.meta.url);
 const SOURCES = {
   openrouter: "https://openrouter.ai/api/v1/models",
   modelsdev: "https://models.dev/api.json",
+  modelinfo: "https://modelinfo.dev/v1/models",
 };
+
+// providers.dev republishes models.dev / Pi listings per provider with daily
+// source checks and corrections. The planning snapshot carries every
+// provider's limits in one request; per-provider readings add modalities and
+// effort levels for the first-party providers that publish them.
+const PROVIDERS_DEV = "https://providers.dev/api/v3";
+const PROVIDERS_DEV_READING_PROVIDERS = [
+  "openai", "anthropic", "google", "deepseek", "mistral", "xai", "moonshotai",
+  "zai", "alibaba", "alibaba-cn", "minimax", "xiaomi", "meta", "amazon-bedrock",
+  "azure", "openrouter", "github-copilot", "opencode", "openai-codex",
+];
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -148,6 +160,71 @@ function openRouterModels(doc) {
     // levels, so this is the weakest positive signal: "it reasons".
     reasoning: (row?.supported_parameters ?? []).some((name) => name === "reasoning" || name === "reasoning_effort") ? 1 : undefined,
   }));
+}
+
+/**
+ * ModelInfo (modelinfo.dev): each model's vendor-published limits, modalities
+ * and reasoning levels, normalized from official sources with a verification
+ * date. A value the vendor does not publish is null there, never a guess.
+ */
+function modelInfoModels(doc) {
+  const rows = Array.isArray(doc?.data) ? doc.data : [];
+  return rows.map((row) => {
+    const input = Array.isArray(row?.modalities?.input) ? row.modalities.input : [];
+    const reasoning = row?.reasoning ?? {};
+    const listed = Array.isArray(reasoning.efforts) ? engineEfforts(reasoning.efforts) : [];
+    let value;
+    if (listed.length > 0) value = listed;
+    else if (reasoning.supported === true) value = 1;
+    else if (reasoning.supported === false) value = 0;
+    return {
+      id: String(row?.id ?? ""),
+      modalities: engineModalities(input),
+      context: positive(row?.limits?.context),
+      output: positive(row?.limits?.output),
+      reasoning: value,
+    };
+  });
+}
+
+/** providers.dev planning snapshot: every provider's entries with limits, in one request. */
+function providersDevPlanningModels(doc) {
+  const providers = Array.isArray(doc?.data?.providers) ? doc.data.providers : [];
+  const rows = [];
+  for (const provider of providers) {
+    for (const entry of Array.isArray(provider?.entries) ? provider.entries : []) {
+      if (!entry?.model) continue;
+      rows.push({
+        id: String(entry.model),
+        modalities: [],
+        context: positive(entry.context ?? entry.window?.documented),
+        output: positive(entry.max_output),
+      });
+    }
+  }
+  return rows;
+}
+
+/** providers.dev per-provider readings: modalities and effort levels only; limits stay with planning. */
+function providersDevReadingModels(doc) {
+  const readings = Array.isArray(doc?.data?.readings) ? doc.data.readings : [];
+  const rows = [];
+  for (const reading of readings) {
+    if (!reading?.model) continue;
+    const input = Array.isArray(reading?.modalities?.input) ? reading.modalities.input : [];
+    let value;
+    if (Array.isArray(reading?.effort_levels)) {
+      // Empty effort_levels is a stated "does not reason"; null/absent is unknown.
+      const listed = engineEfforts(reading.effort_levels);
+      value = listed.length > 0 ? listed : reading.effort_levels.length === 0 ? 0 : 1;
+    }
+    rows.push({
+      id: String(reading.model),
+      modalities: engineModalities(input),
+      reasoning: value,
+    });
+  }
+  return rows;
 }
 
 /**
@@ -309,6 +386,26 @@ async function main() {
   }
   if (problems.length === Object.keys(SOURCES).length) throw new Error(`every source failed — ${problems.join("; ")}`);
 
+  const providersDev = {};
+  try {
+    providersDev.planning = await fetchJson(`${PROVIDERS_DEV}/planning`, "providers-dev-planning.json");
+    console.log("fetched providers.dev planning");
+  } catch (error) {
+    problems.push(`providers.dev: ${error.message}`);
+  }
+  const readingResults = await Promise.all(
+    PROVIDERS_DEV_READING_PROVIDERS.map(async (provider) => {
+      try {
+        return await fetchJson(`${PROVIDERS_DEV}/readings/${provider}`, `providers-dev-reading-${provider}.json`);
+      } catch (error) {
+        if (!/HTTP 404/.test(error.message)) problems.push(`providers.dev/${provider}: ${error.message}`);
+        return undefined;
+      }
+    }),
+  );
+  const providersDevReadings = readingResults.filter(Boolean);
+  if (providersDevReadings.length > 0) console.log(`fetched providers.dev readings (${providersDevReadings.length} providers)`);
+
   // Authority: a hand-written override beats the directories, and the directory
   // that carries per-provider limits beats the one that mirrors a single router.
   const layers = [];
@@ -338,11 +435,21 @@ async function main() {
   }
   if (fetched.modelsdev) layers.push(["models.dev", modelsDevModels(fetched.modelsdev)]);
   if (fetched.openrouter) layers.push(["openrouter", openRouterModels(fetched.openrouter)]);
+  if (fetched.modelinfo) layers.push(["modelinfo", modelInfoModels(fetched.modelinfo)]);
+  if (providersDev.planning) layers.push(["providers.dev", providersDevPlanningModels(providersDev.planning)]);
+  const readingRows = providersDevReadings.flatMap((doc) => providersDevReadingModels(doc));
+  if (readingRows.length > 0) layers.push(["providers.dev-readings", readingRows]);
   const keys = {};
   const evidence = new Map();
+  // Extra public catalogues only enrich: their "reasons, no levels" rows must
+  // not drown out an explicit ladder from the primary sources, so they vote in
+  // a separate tally that is consulted only when the primary answer is absent
+  // or merely a toggle.
+  const softEvidence = new Map();
   const counts = {};
   for (const [source, rows] of layers) {
     let kept = 0;
+    const soft = source === "modelinfo" || source.startsWith("providers.dev");
     for (const row of rows) {
       if (!row.id) continue;
       for (const key of keysFor(row.id, normalizeModelId)) {
@@ -350,7 +457,13 @@ async function main() {
         if (row.modalities.length > 0 && !entry.m) entry.m = row.modalities;
         if (row.context !== undefined && !entry.c) entry.c = row.context;
         if (row.output !== undefined && !entry.o) entry.o = row.output;
-        if (row.reasoning !== undefined) noteReasoning(evidence, key, row.reasoning, { vendor: row.vendor === true, endpoint: source === "gateway", manual: source === "manual" });
+        if (row.reasoning !== undefined) {
+          noteReasoning(soft ? softEvidence : evidence, key, row.reasoning, {
+            vendor: row.vendor === true,
+            endpoint: source === "gateway",
+            manual: source === "manual",
+          });
+        }
         if (!entry.s) entry.s = source;
       }
       kept += 1;
@@ -361,6 +474,15 @@ async function main() {
   for (const [key, entry] of Object.entries(keys)) entry.r = decideReasoning(evidence.get(key), key);
 
   inheritReasoning(keys);
+
+  // Extra-catalogue detail is consulted only after family inheritance, so a
+  // sparse "does not reason" row cannot suppress a known family ladder.
+  for (const [key, entry] of Object.entries(keys)) {
+    const extra = decideReasoning(softEvidence.get(key), key);
+    if (extra !== undefined && (entry.r === undefined || (entry.r === 1 && Array.isArray(extra)))) {
+      entry.r = extra;
+    }
+  }
 
   const total = Object.keys(keys).length;
   const withImage = Object.values(keys).filter((entry) => (entry.m ?? []).includes("image")).length;
