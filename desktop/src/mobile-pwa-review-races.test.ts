@@ -11,7 +11,7 @@ const end = source.indexOf('\n})();', startup);
 const initialization = source.slice(startup, end)
   .replace('  (async () => {', '  async function initialize() {')
   .replace(/\}\)\(\);\s*$/, '}');
-const code = source.slice(0, startup) + initialization + '\n  globalThis.app = { state, idb, initialize, api, send, cancelTurn, openSession, loadHistory, applyEvent, connect, renderComposer };\n})();';
+const code = source.slice(0, startup) + initialization + '\n  globalThis.app = { state, idb, initialize, api, send, cancelTurn, openSession, loadHistory, applyEvent, connect, renderComposer, readModels, invalidateModels };\n})();';
 
 type Request = { path: string; options: any; resolve: (value: Response) => void; reject: (error: Error) => void };
 const json = (items: any[]) => new Response(JSON.stringify({ ok: true, items }), { status: 200 });
@@ -101,6 +101,28 @@ function fixture(store = new Map<string, any>(), options: { deleteFails?: boolea
 }
 
 describe('PWA independent review: real-function races', () => {
+  it('takes a newer event-invalidated catalog over an older HTTP response', async () => {
+    const x=fixture();
+    const old=x.app.readModels();
+    expect(x.requests[0].path).toContain('/mobile/models');
+    x.app.applyEvent({kind:'event',type:'models/changed',seq:1,data:{}});
+    const fresh=x.app.readModels();
+    const latest={revision:2,overlayRevision:0,providers:[],items:[{id:'new'}]};
+    await respondAt(x,1,ok({doc:latest})); await fresh;
+    await respondAt(x,0,ok({doc:{revision:1,overlayRevision:0,providers:[],items:[{id:'old'}]}}));
+    await old;
+    expect(x.app.state.doc).toEqual(latest);
+  });
+
+  it('never applies a catalog fetched with the previous pairing token', async () => {
+    const x=fixture();
+    const stale=x.app.readModels();
+    x.app.state.token='different-test-token';
+    await respondAt(x,0,ok({doc:{revision:1,providers:[],items:[{id:'secret-old'}]}}));
+    expect(await stale).toBeNull();
+    expect(x.app.state.doc?.items ?? []).toEqual([]);
+  });
+
   it('retains an offline-send fence across the unsolicited hello and the actual replay response', async () => {
     const x = fixture(); x.app.state.connected = false; x.app.state.epoch = 'e';
     x.node('input').value = '新请求'; const send = x.app.send();

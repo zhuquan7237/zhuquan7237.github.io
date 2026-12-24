@@ -19,6 +19,8 @@ import {
   buildDoc,
   engineOps,
   mergeEngineModels,
+  mergeDocs,
+  mergePhoneEditsOnto,
   writableItems,
   type EngineModelGroup,
   type MobileModelDoc,
@@ -129,5 +131,34 @@ describe('engine providers in the phone model document', () => {
     const safe = engineOps(managed, { ...managed, items: safeItems });
     expect(safe.some((op) => op.path.includes('deepseek-account'))).toBe(false);
     expect(safe).toEqual([]);
+  });
+});
+
+
+describe('model edit conflicts', () => {
+  it('treats identical independent edits as agreement', () => {
+    const base=managedDoc().items;
+    const edit=base.map(item=>({...item,name:'agreed'}));
+    expect(mergeDocs(base,edit,edit)).toMatchObject({merged:true,conflicts:[]});
+  });
+  it('reports actual conflicting desktop and phone values', () => {
+    const base=managedDoc().items;
+    const desktop=base.map(item=>({...item,name:'desktop edit'}));
+    const phone=base.map(item=>({...item,name:'phone edit'}));
+    expect(mergeDocs(base,desktop,phone)).toMatchObject({merged:false,conflicts:[{field:'name',theirs:'desktop edit',ours:'phone edit'}]});
+  });
+  it('does not silently overwrite edit-versus-delete in either direction', () => {
+    const base=managedDoc().items;
+    const edit=base.map(item=>({...item,name:'new name'}));
+    expect(mergeDocs(base,edit,[]).merged).toBe(false);
+    expect(mergeDocs(base,[],edit).merged).toBe(false);
+  });
+  it('keeps desktop additions and phone overlay edits', () => {
+    const base=managedDoc().items;
+    const extra={...base[0],id:'codego::new',modelId:'new'};
+    const phone=base.map(item=>({...item,tags:['my tag']}));
+    const result=mergePhoneEditsOnto([...base,extra],base,phone);
+    expect(result.map(item=>item.id)).toEqual([base[0].id,extra.id]);
+    expect(result[0].tags).toEqual(['my tag']);
   });
 });

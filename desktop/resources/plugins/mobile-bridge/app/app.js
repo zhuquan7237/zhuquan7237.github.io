@@ -20,6 +20,7 @@
     view: 'sessions', session: null, sessions: [], search: '', searching: false,
     history: [], historyRequestId: 0, historyAppliedId: 0, historyGeneration: 0, live: {}, running: false, doc: null, devices: [],
     ws: null, reconnectTimer: null, seq: 0, epoch: '', connected: false, retry: 0, theme: localStorage.getItem('theme') || 'dark',
+    modelsGeneration: 0, modelsDirty: true, modelPicker: null, settingsDirty: false, settingsSaving: false, settingsRequestId: 0,
     draft: '', failedDrafts: {}, busy: false, sending: false, sendingSessionId: null, sendingSessions: {}, historyRenderDeferred: null, thinking: false, taskStage: '', textChars: 0, reasoningChars: 0, turnVersion: 0, openThink: {},
   };
   const el = (id) => document.getElementById(id);
@@ -90,6 +91,50 @@
     return data;
   }
 
+  // The catalogue is the desktop's authority. Coalesce equal-generation reads;
+  // an invalidation or different pairing must win over any older HTTP response.
+  let modelDocRequest = null;
+  function readModels() {
+    const token = state.token;
+    const generation = state.modelsGeneration || 0;
+    if (!token) return Promise.resolve(null);
+    if (modelDocRequest?.token === token && modelDocRequest.generation === generation) return modelDocRequest.promise;
+    const request = { token, generation, promise: null };
+    modelDocRequest = request;
+    request.promise = api(API.models).then((data) => {
+      if (state.token !== token) return null;
+      if ((state.modelsGeneration || 0) !== generation) {
+        if (!state.modelsDirty && state.doc && state.modelsDocumentGeneration === state.modelsGeneration) return state.doc;
+        return readModels();
+      }
+      const doc = data.doc;
+      if (!doc || !Array.isArray(doc.items) || !Array.isArray(doc.providers)) throw new Error('\u6a21\u578b\u5217\u8868\u54cd\u5e94\u65e0\u6548');
+      state.doc = doc; state.modelsDirty = false; state.modelsDocumentGeneration = generation;
+      return doc;
+    }).finally(() => { if (modelDocRequest === request) modelDocRequest = null; });
+    return request.promise;
+  }
+
+  function invalidateModels() {
+    if (!state.token) return;
+    state.modelsGeneration = (state.modelsGeneration || 0) + 1;
+    state.modelsDirty = true;
+    // Only an open model surface needs a live GET; closed surfaces always read
+    // afresh on open, including when connected to an older, silent bridge.
+    if (state.modelPicker) void renderModelPicker(state.modelPicker);
+    if (state.view === 'settings') {
+      if (!state.settingsDirty && !state.settingsSaving) void openSettings({ background: true });
+      else showModelsStale();
+    }
+  }
+
+  function showModelsStale() {
+    const notice = el('models-sync-status');
+    if (notice) notice.textContent = state.settingsDirty
+      ? '\u7535\u8111\u6a21\u578b\u5217\u8868\u5df2\u66f4\u65b0\uff0c\u672a\u4fdd\u5b58\u7684\u4fee\u6539\u5df2\u4fdd\u7559\u3002\u4fdd\u5b58\u65f6\u4f1a\u5408\u5e76\uff0c\u6216\u91cd\u65b0\u8bfb\u53d6\u3002'
+      : '\u6b63\u5728\u540c\u6b65\u7535\u8111\u7684\u6a21\u578b\u5217\u8868\u2026';
+  }
+
   function toast(message, ms = 2600) {
     const node = el('toast');
     node.textContent = message;
@@ -153,6 +198,10 @@
     // Invalidate synchronously: concurrent 401s must not recover the same
     // pending prompt twice while IndexedDB transactions are still running.
     state.token = null; state.device = null;
+    state.doc = null; state.modelsDirty = true; state.modelPicker = null;
+    state.modelsGeneration = (state.modelsGeneration || 0) + 1;
+    state.settingsRequestId = (state.settingsRequestId || 0) + 1;
+    state.settingsDirty = false; state.settingsSaving = false; state.settingsSaveMarker = null; modelDocRequest = null;
     let saved = true;
     if (expired) {
       // Preserve both unsent text and every in-flight submission before hiding
@@ -233,6 +282,7 @@
       // actual events, otherwise a mid-replay disconnect can lose them.
       // Reconcile with the desktop after restart or an incomplete replay.
       if (changed || frame.data?.gap) {
+        invalidateModels();
         if (state.session) void loadHistory(state.session.sessionId, { keepScroll: true });
         if (state.view === 'sessions') void loadSessions();
       }
@@ -254,7 +304,11 @@
       }
     }
     if (quarantined) return;
+    if (frame.kind === 'event' && frame.type === 'models/changed') { invalidateModels(); return; }
+    if (frame.kind === 'event' && frame.type === 'session/changed') { if (state.view === 'sessions') void loadSessions(); return; }
     if (frame.kind === 'notify') {
+      // Compatibility with old bridges that announced only phone model saves.
+      if (frame.title === '\u6a21\u578b\u914d\u7f6e\u5df2\u66f4\u65b0') invalidateModels();
       toast(`${frame.title || ''}${frame.body ? ' · ' + frame.body : ''}`);
       if (state.view === 'sessions') void loadSessions();
       return;
@@ -266,6 +320,18 @@
     // history is still loading, let it recover running; once active, newer
     // status events must supersede a snapshot or pending prompt result.
     const markProgress = () => { if (state.running) state.turnVersion = (state.turnVersion || 0) + 1; };
+    if (frame.type === 'model/selection') {
+      if (state.view === 'chat' && state.session && frame.sessionId === state.session.sessionId) {
+        const data = frame.data || {};
+        if (typeof data.provider === 'string' && typeof data.model === 'string') {
+          const projections = { ...(state.session.projections || {}) };
+          projections.values = { ...(projections.values || {}), modelSelection: { ...(projections.values?.modelSelection || {}), next: { provider: data.provider, model: data.model, reasoningEffort: data.reasoningEffort } } };
+          state.session = { ...state.session, projections };
+          if (state.modelPicker) void renderModelPicker(state.modelPicker);
+        }
+      }
+      return;
+    }
     if (frame.type === 'turn/start') {
       state.turnVersion = (state.turnVersion || 0) + 1;
       state.running = true; state.live = {}; state.thinking = false;
@@ -351,6 +417,7 @@
       if (state.ws !== socket) return;
       state.connected = true; state.retry = 0; renderHeader();
       socket.send(JSON.stringify({ type: 'hello', since: state.seq, epoch: state.epoch }));
+      invalidateModels();
     };
     socket.onmessage = (event) => { if (state.ws === socket) { try { applyEvent(JSON.parse(event.data)); } catch {} } };
     socket.onclose = () => {
@@ -365,12 +432,16 @@
 
   // ------------------------------------------------------------------ sessions
   async function loadSessions() {
+    const token = state.token, query = state.search;
+    const requestId = state.sessionsRequestId = (state.sessionsRequestId || 0) + 1;
+    const current = () => state.token === token && state.search === query && state.sessionsRequestId === requestId;
     try {
-      const data = await api(state.search ? `${API.sessions}?query=${encodeURIComponent(state.search)}` : API.sessions);
+      const data = await api(query ? `${API.sessions}?query=${encodeURIComponent(query)}` : API.sessions);
+      if (!current()) return;
       state.sessions = Array.isArray(data.items) ? data.items : [];
       state.searching = !!data.search;
       if (state.view === 'sessions') renderSessions();
-    } catch (error) { toast(String(error.message || error)); }
+    } catch (error) { if (current()) toast(String(error.message || error)); }
   }
 
   function sessionTitle(session) {
@@ -416,6 +487,7 @@
   }
 
   async function openSession(sessionId) {
+    if (state.modelPicker) hideSheet();
     // The input belongs to a session, never to the shared composer element.
     if (typeof el === 'function' && state.view === 'chat' && state.session?.sessionId) {
       state.drafts ||= {};
@@ -887,14 +959,25 @@
   }
 
   // ------------------------------------------------------------------- settings
-  async function openSettings() {
+  async function openSettings({ background = false } = {}) {
+    if (!state.token) return;
+    if (background && (state.settingsDirty || state.settingsSaving)) { showModelsStale(); return; }
+    const requestToken = state.token;
+    const requestId = state.settingsRequestId = (state.settingsRequestId || 0) + 1;
+    const current = () => state.token === requestToken && state.view === 'settings' && state.settingsRequestId === requestId;
+    if (!background) { state.settingsDirty = false; state.view = 'settings'; }
+    el('back').hidden = false;
     el('composer').hidden = true;
-    el('view').innerHTML = `<div class="empty">读取中…</div>`;
-    let doc = null;
-    try { doc = (await api(API.models)).doc; } catch {}
-    let devices = [];
-    try { devices = (await api(API.devices)).devices || []; } catch {}
-    state.doc = doc; state.devices = devices;
+    if (!background) el('view').innerHTML = `<div class="empty">\u8bfb\u53d6\u4e2d\u2026</div>`;
+    else showModelsStale();
+    let doc = null, modelError = '';
+    try { doc = await readModels(); } catch (error) { modelError = String(error.message || error); doc = state.doc; }
+    if (!current() || (background && (state.settingsDirty || state.settingsSaving))) return;
+    let devices = state.devices || [];
+    if (!background) try { devices = (await api(API.devices)).devices || []; } catch {}
+    if (!current() || (background && (state.settingsDirty || state.settingsSaving))) return;
+    state.devices = devices;
+    const canEdit = !modelError && !!doc && (state.device?.scopes || []).some((scope) => scope === 'config' || scope === 'admin');
     const provider = (doc && doc.providers) || [];
     const items = (doc && doc.items) || [];
     el('view').innerHTML = `
@@ -907,42 +990,61 @@
         <button class="danger" id="unpair" style="margin-left:8px">解除本机绑定</button>
       </div>
       <div class="group-title">模型配置（${items.length} 个，来自电脑端）</div>
+      <div class="card"><p class="meta" id="models-sync-status">${modelError ? `\u672a\u80fd\u540c\u6b65\u7535\u8111\uff1a${escapeHtml(modelError)}${doc ? '\uff08\u4e0a\u6b21\u5217\u8868\uff0c\u53ea\u8bfb\uff09' : ''}` : '\u5df2\u540c\u6b65\u7535\u8111\u6a21\u578b'}</p><button class="ghost" id="refresh-models">\u5237\u65b0\u6a21\u578b\u5217\u8868</button></div>
       ${provider.map((row) => `<div class="card"><h2>${escapeHtml(row.name || row.id)}${row.readonly ? ' <span class="meta">· 只读</span>' : ''}</h2><p>${row.readonly ? '由电脑端的引擎自己管理（官方登录 / 官方 API key），手机可直接选用，改动请到电脑端做。' : `${escapeHtml(row.baseURL || '')} · ${escapeHtml(row.apiMode || '')} · ${row.apiKeyConfigured ? 'Key 已配置' : 'Key 未配置'}`}</p></div>`).join('')}
-      ${items.length ? `<div class="card"><h2>逐模型开关</h2><p>启用状态与标签是手机端的标记，保存在电脑端桥接里；引擎本身没有「停用某个模型」这个字段。只读模型由电脑端管理。</p>${items.map((item) => item.readonly ? `<div class="field" style="display:flex;align-items:center;gap:10px"><span class="meta">只读</span><span>${escapeHtml(item.name || item.modelId)}<br><span class="meta">${escapeHtml(item.provider)} · 图片 ${(item.params && item.params.input || []).includes('image') ? '是' : '否'} · 上下文 ${(item.params && item.params.contextWindow) || '—'}</span></span></div>` : `<label class="field" style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-model="${escapeHtml(item.id)}" ${item.enabled ? 'checked' : ''}/><span>${escapeHtml(item.name || item.modelId)}<br><span class="meta">${escapeHtml(item.provider)} · 图片 ${(item.params && item.params.input || []).includes('image') ? '是' : '否'} · 上下文 ${(item.params && item.params.contextWindow) || '—'}</span></span></label>`).join('')}<button class="primary" id="save-models">保存模型开关</button></div>` : ''}
+      ${items.length ? `<div class="card"><h2>逐模型开关</h2><p>启用状态与标签是手机端的标记，保存在电脑端桥接里；引擎本身没有「停用某个模型」这个字段。只读模型由电脑端管理。</p>${items.map((item) => item.readonly ? `<div class="field" style="display:flex;align-items:center;gap:10px"><span class="meta">只读</span><span>${escapeHtml(item.name || item.modelId)}<br><span class="meta">${escapeHtml(item.provider)} · 图片 ${(item.params && item.params.input || []).includes('image') ? '是' : '否'} · 上下文 ${(item.params && item.params.contextWindow) || '—'}</span></span></div>` : `<label class="field" style="display:flex;align-items:center;gap:10px"><input type="checkbox" data-model="${escapeHtml(item.id)}" ${item.enabled ? 'checked' : ''} ${canEdit ? '' : 'disabled'}/><span>${escapeHtml(item.name || item.modelId)}<br><span class="meta">${escapeHtml(item.provider)} · 图片 ${(item.params && item.params.input || []).includes('image') ? '是' : '否'} · 上下文 ${(item.params && item.params.contextWindow) || '—'}</span></span></label>`).join('')}<button class="primary" id="save-models" ${canEdit ? '' : 'disabled'}>保存模型开关</button></div>` : ''}
       <div class="group-title">已绑定的设备（${devices.length}）</div>
       <div class="card">${devices.map((row) => `<div class="row" style="padding:8px 0"><div class="grow"><div class="name">${escapeHtml(row.name || '未命名')}</div><div class="meta"><span>${(row.scopes || []).join('/')}</span><span>${timeText(row.lastSeenAt)}</span>${row.id === (state.device && state.device.id) ? '<span class="pill live">本机</span>' : ''}</div></div>${row.id === (state.device && state.device.id) ? '' : `<button class="ghost danger" data-revoke="${row.id}">解除</button>`}</div>`).join('') || '<p>还没有设备</p>'}</div>
       <div style="height:24px"></div>`;
-    el('action').hidden = false;
+    el('action').hidden = true;
     el('title').textContent = '设置';
     el('subtitle').textContent = state.server ? `${state.server.product || 'Harness'} · 桥接 v${state.server.version}` : '';
     el('theme').onclick = () => {
       const order = ['auto', 'dark', 'light'];
       state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
       localStorage.setItem('theme', state.theme);
-      applyTheme(); openSettings();
+      applyTheme();
     };
     el('unpair').onclick = async () => {
       if (!confirm('解除这台手机的绑定？可以随时重新配对。')) return;
       await forget(); location.reload();
     };
+    el('refresh-models').onclick = () => {
+      if (state.settingsSaving || (state.settingsDirty && !confirm('\u6709\u672a\u4fdd\u5b58\u7684\u6a21\u578b\u4fee\u6539\uff0c\u653e\u5f03\u540e\u91cd\u8bfb\u7535\u8111\u6587\u6863\uff1f'))) return;
+      state.modelsGeneration = (state.modelsGeneration || 0) + 1;
+      void openSettings();
+    };
+    document.querySelectorAll('[data-model]').forEach((box) => { box.onchange = () => { state.settingsDirty = true; }; });
     const save = el('save-models');
-    if (save) save.onclick = async () => {
+    if (save && canEdit) save.onclick = async () => {
+      if (!current() || state.settingsSaving) return;
+      // Capture the document that actually produced these controls, not the
+      // global cache a catalogue event might have updated since rendering.
       const boxes = [...document.querySelectorAll('[data-model]')];
-      const disabled = boxes.filter((box) => !box.checked).map((box) => box.dataset.model);
-      const items2 = state.doc.items.filter((item) => !item.readonly).map((item) => Object.assign({}, item, { enabled: !disabled.includes(item.id) }));
+      const checked = new Map(boxes.map((box) => [box.dataset.model, box.checked]));
+      const items2 = doc.items.filter((item) => !item.readonly).map((item) => Object.assign({}, item, { enabled: checked.has(item.id) ? checked.get(item.id) : item.enabled }));
+      const marker = {};
+      state.settingsSaveMarker = marker; state.settingsSaving = true; save.disabled = true;
+      boxes.forEach((box) => { box.disabled = true; });
       try {
-        const result = await api(API.models, { method: 'PUT', body: { baseRevision: state.doc.revision, overlayRevision: state.doc.overlayRevision, items: items2, base: state.doc.items } });
-        state.doc = result.doc;
-        toast('已保存');
+        await api(API.models, { method: 'PUT', body: { baseRevision: doc.revision, overlayRevision: doc.overlayRevision, items: items2, base: doc.items } });
+        if (!current()) return;
+        state.settingsDirty = false;
+        toast('\u5df2\u4fdd\u5b58');
       } catch (error) {
+        if (!current()) return;
         if (error.code === 'E_REVISION' && error.payload) {
-          const conflicts = (error.payload.conflicts || []).slice(0, 5).map((c) => `${c.id} 的 ${c.field}`).join('、');
-          toast(`电脑端也改过：${conflicts || '配置已更新'}。已刷新，请再确认一次。`, 5200);
-          state.doc = error.payload.doc;
-          openSettings();
-          return;
-        }
-        toast(String(error.message || error));
+          const conflicts = (error.payload.conflicts || []).slice(0, 5).map((c) => `${c.id} / ${c.field}`).join(', ');
+          toast(`\u7535\u8111\u7aef\u4e5f\u505a\u4e86\u4fee\u6539\uff1a${conflicts || '\u6709\u51b2\u7a81'}\u3002\u672c\u5730\u52fe\u9009\u5df2\u4fdd\u7559\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u8bfb\u53d6\u3002`, 5200);
+          showModelsStale();
+        } else toast(String(error.message || error));
+      } finally {
+        if (state.settingsSaveMarker === marker) { state.settingsSaveMarker = null; state.settingsSaving = false; }
+        if (current()) { save.disabled = false; boxes.forEach((box) => { box.disabled = false; }); }
+      }
+      if (current() && !state.settingsDirty) {
+        state.modelsGeneration = (state.modelsGeneration || 0) + 1;
+        void openSettings({ background: true });
       }
     };
     document.querySelectorAll('[data-revoke]').forEach((button) => {
@@ -1023,7 +1125,7 @@
   el('input').onkeydown = (event) => {
     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
   };
-  el('back').onclick = () => { if (state.session) { state.drafts ||= {}; state.drafts[state.session.sessionId] = el('input').value; } state.view = 'sessions'; state.session = null; location.hash = ''; void loadSessions(); };
+  el('back').onclick = () => { hideSheet(); if (state.session) { state.drafts ||= {}; state.drafts[state.session.sessionId] = el('input').value; } state.view = 'sessions'; state.session = null; location.hash = ''; void loadSessions(); };
   el('action').onclick = async () => {
     if (state.view === 'chat' && state.session) {
       const doc = state.doc;
@@ -1041,26 +1143,11 @@
               void result; state.running = true; renderComposer();
             } catch (error) { toast(String(error.message || error)); }
           };
-          el('sh-model').onclick = async () => {
+          el('sh-model').onclick = () => {
             hideSheet();
-            let doc = state.doc;
-            if (!doc) { try { doc = (await api(API.models)).doc; state.doc = doc; } catch {} }
-            if (!doc || !doc.items.length) { toast('没有读到模型列表'); return; }
-            // 全部模型都给出来：官方提供商（只读）排在列表末尾，旧实现截到 60 条时
-            // 模型一多就永远切不到它们。sheet 本身可滚动（.sheet-card max-height 78vh）。
-            const rows = doc.items.map((item) => `<div class="row" data-pick="${escapeHtml(item.provider)}|${escapeHtml(item.modelId)}"><div class="grow"><div class="name">${escapeHtml(item.name || item.modelId)}</div><div class="meta"><span>${escapeHtml(item.provider)}</span>${item.readonly ? '<span class="pill">只读</span>' : ''}${item.enabled ? '' : '<span class="pill">已停用</span>'}</div></div></div>`).join('');
-            showSheet(`<h2 style="margin:0 0 10px;font-size:14px">切换这个会话使用的模型</h2>${rows}`, () => {
-              document.querySelectorAll('[data-pick]').forEach((row) => {
-                row.onclick = async () => {
-                  const [provider, model] = row.dataset.pick.split('|');
-                  hideSheet();
-                  try {
-                    await api(`${API.sessions}/${encodeURIComponent(state.session.sessionId)}/model`, { method: 'POST', body: { selection: { provider, model } } });
-                    toast(`已切到 ${model}`);
-                  } catch (error) { toast(String(error.message || error)); }
-                };
-              });
-            });
+            const picker = { token: state.token, sessionId: state.session?.sessionId, loadId: 0 };
+            state.modelPicker = picker;
+            void renderModelPicker(picker);
           };
         });
       return;
@@ -1069,11 +1156,42 @@
   };
   el('sheet').onclick = (event) => { if (event.target.id === 'sheet') hideSheet(); };
   function showSheet(html, wire) { el('sheet-body').innerHTML = html; el('sheet').hidden = false; if (wire) wire(); }
-  function hideSheet() { el('sheet').hidden = true; el('sheet-body').innerHTML = ''; }
+  function hideSheet() { state.modelPicker = null; el('sheet').hidden = true; el('sheet-body').innerHTML = ''; }
 
-  window.addEventListener('popstate', () => { if (state.session && state.view === 'chat') { state.drafts ||= {}; state.drafts[state.session.sessionId] = el('input').value; } state.view = 'sessions'; state.session = null; void loadSessions(); });
+  async function renderModelPicker(picker) {
+    const current = () => state.token === picker.token && state.view === 'chat' &&
+      state.session?.sessionId === picker.sessionId && state.modelPicker === picker;
+    if (!current()) return;
+    const loadId = ++picker.loadId;
+    showSheet('<h2>\u6b63\u5728\u540c\u6b65\u7535\u8111\u6a21\u578b\u2026</h2>');
+    let doc;
+    try { doc = await readModels(); }
+    catch (error) {
+      if (current() && picker.loadId === loadId) showSheet(`<h2>\u6a21\u578b\u5217\u8868\u540c\u6b65\u5931\u8d25</h2><p>${escapeHtml(error.message || error)}</p><button class="ghost" id="retry-models">\u91cd\u8bd5</button>`, () => { el('retry-models').onclick = () => void renderModelPicker(picker); });
+      return;
+    }
+    if (!current() || picker.loadId !== loadId || !doc) return;
+    const selected = state.session?.projections?.values?.modelSelection?.next;
+    const rows = doc.items.map((item) => `<div class="row" data-pick="yes" data-provider="${escapeHtml(item.provider)}" data-model-id="${escapeHtml(item.modelId)}"><div class="grow"><div class="name">${escapeHtml(item.name || item.modelId)}</div><div class="meta"><span>${escapeHtml(item.provider)}</span>${selected?.provider === item.provider && selected?.model === item.modelId ? '<span class="pill live">\u5f53\u524d</span>' : ''}${item.readonly ? '<span class="pill">\u53ea\u8bfb</span>' : ''}${item.enabled ? '' : '<span class="pill">\u5df2\u505c\u7528</span>'}</div></div></div>`).join('');
+    showSheet(`<h2>\u5207\u6362\u5f53\u524d\u4f1a\u8bdd\u4f7f\u7528\u7684\u6a21\u578b</h2>${rows || '<p>\u7535\u8111\u6682\u65e0\u6a21\u578b</p>'}<button class="ghost" id="refresh-picker-models">\u5237\u65b0\u6a21\u578b</button>`, () => {
+      el('refresh-picker-models').onclick = () => void renderModelPicker(picker);
+      document.querySelectorAll('[data-pick]').forEach((row) => {
+        row.onclick = async () => {
+          if (!current()) return;
+          const { provider, modelId: model } = row.dataset;
+          hideSheet();
+          try {
+            await api(`${API.sessions}/${encodeURIComponent(picker.sessionId)}/model`, { method: 'POST', body: { selection: { provider, model } } });
+            if (state.token === picker.token) toast(`\u5df2\u5207\u6362\u5230 ${model}`);
+          } catch (error) { if (state.token === picker.token) toast(String(error.message || error)); }
+        };
+      });
+    });
+  }
+
+  window.addEventListener('popstate', () => { hideSheet(); if (state.session && state.view === 'chat') { state.drafts ||= {}; state.drafts[state.session.sessionId] = el('input').value; } state.view = 'sessions'; state.session = null; void loadSessions(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.token && (!state.ws || state.ws.readyState > 1)) connect(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.token) { invalidateModels(); if (!state.ws || state.ws.readyState > 1) connect(); } });
 
   (async () => {
     state.token = await idb.get('token');

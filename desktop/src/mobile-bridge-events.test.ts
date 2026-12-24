@@ -98,6 +98,38 @@ describe('mobile bridge actual engine-event to WebSocket progress', () => {
     return socket;
   }
 
+  it('fans out a coalesced model invalidation to both connected devices and replays it', () => {
+    hello(); ws.frames.length = 0;
+    const second = connect(); hello(second); second.frames.length = 0;
+    events.get('settings/document-updated')!('unrelated', 99);
+    vi.advanceTimersByTime(150);
+    expect(ws.frames).toHaveLength(0);
+    events.get('settings/document-updated')!('llm-pi-ai', 9);
+    events.get('llm/adapters-updated')!();
+    events.get('llm/models-updated')!('private-provider');
+    events.get('credentials/reference-updated')!('private-ref');
+    vi.advanceTimersByTime(150);
+    expect(ws.frames).toEqual(second.frames);
+    expect(ws.frames).toHaveLength(1);
+    expect(ws.frames[0]).toMatchObject({kind:'event',type:'models/changed',data:{}});
+    expect(JSON.stringify(ws.frames)).not.toContain('private-');
+    const reconnect = connect(); hello(reconnect);
+    expect(reconnect.frames).toContainEqual(ws.frames[0]);
+  });
+
+  it('publishes global session list invalidations for engine lifecycle and durable title/model events', () => {
+    hello(); ws.frames.length=0;
+    events.get('api-session/added')!({sessionId:'new'});
+    events.get('api-session/removed')!('old');
+    events.get('workspace/session-archived')!({sessionId:'archive'});
+    publish(1, 'session/title');
+    publish(2, 'model/selection');
+    const changes=ws.frames.filter(f=>f.type==='session/changed');
+    expect(changes).toHaveLength(5);
+    expect(changes.every(f=>!f.sessionId)).toBe(true);
+    expect(changes.map(f=>f.data.sessionId)).toEqual(['new','old','archive','session-a','session-a']);
+  });
+
   it('uses the bridge device token or pair code only on public mobile routes; desktop management stays engine-authenticated', () => {
     expect(registered.filter(route => route.path === '/mobile' || route.path.startsWith('/mobile/')).every(route => route.auth === 'anonymous')).toBe(true);
     expect(registered.find(route => route.path === '/mobile-local')?.auth).not.toBe('anonymous');
@@ -432,6 +464,10 @@ describe('mobile bridge sessions over real HTTP', () => {
   let releaseFirstList: (() => void) | undefined;
   let holdFirstList: boolean;
   let created: boolean;
+  let models: any[];
+  let revision: number;
+  let mutateOps: any[];
+  let modelsBase: string;
 
   beforeEach(async () => {
     home = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'dsh-bridge-http-'));
@@ -440,14 +476,25 @@ describe('mobile bridge sessions over real HTTP', () => {
     vi.stubEnv('DSH_MOBILE_BRIDGE_NO_RELAY', '1');
     const auth = newToken(); token = auth.token;
     const store = emptyStore();
-    store.devices.push({ id: 'http-device', name: 'http', platform: 'test', tokenHash: auth.tokenHash, scopes: ['read', 'prompt'], createdAt: 1, lastSeenAt: 1 });
+    store.devices.push({ id: 'http-device', name: 'http', platform: 'test', tokenHash: auth.tokenHash, scopes: ['read', 'prompt', 'config'], createdAt: 1, lastSeenAt: 1 });
     writeStore(store);
 
     calls = []; failSelection = false; listDelay = 0; holdFirstList = false; created = false; releaseFirstList = undefined;
+    models=[{id:'existing-model'}]; revision=7; mutateOps=[];
     const gateway = {
       async dispatchRpc(endpoint: string, payload: { args: any }) {
         // Mirror the actual 0.2.x descriptors: list names its argument
         // `_request`, while create/selectModel name it `request`.
+        if (endpoint === 'settings/describe') return {ok:true,value:{namespaces:[{ns:'llm-pi-ai',revision,value:{providers:{test:{models,api:'openai-completions',baseURL:'https://example.invalid/v1'}}}}]}};
+        if (endpoint === 'settings/mutate') {
+          const request=payload.args.request ?? payload.args;
+          expect(request.expectedRevision).toBe(revision);
+          mutateOps.push(...request.ops);
+          const op=request.ops.find((op:any)=>op.path.join('.')==='providers.test.models');
+          if(op) models=op.value;
+          revision++;
+          return {ok:true,value:{}};
+        }
         const field = endpoint === 'session/list' ? '_request' : 'request';
         if (!(field in payload.args)) return { ok: false, error: { code: 'gateway/bad-request', message: `missing "${field}"` } };
         const args = payload.args[field];
@@ -468,18 +515,24 @@ describe('mobile bridge sessions over real HTTP', () => {
       },
     };
     let route: any;
+    let modelRoute: any;
     const webServer = {
-      register(entry: any) { if (entry.kind === 'exact' && entry.path === '/mobile/sessions') route = entry.handler; },
+      port: 1, // never send the asynchronous vision sync to the user's engine
+      register(entry: any) {
+        if (entry.kind === 'exact' && entry.path === '/mobile/sessions') route = entry.handler;
+        if (entry.kind === 'exact' && entry.path === '/mobile/models') modelRoute = entry.handler;
+      },
       registerUpgrade() {},
     };
     const ctx = { get(name: string) { return name === 'webServer' ? webServer : name === 'typertGateway' ? gateway : undefined; }, on() {}, inject() {} };
     apply(ctx as any);
     if (!route) throw new Error('sessions route not registered');
-    server = createServer((req, res) => route(req, res));
+    server = createServer((req, res) => (req.url?.startsWith('/mobile/models') ? modelRoute : route)(req, res));
     await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     const address = server.address();
     if (address === null || typeof address === 'string') throw new Error('no loopback port');
     base = `http://127.0.0.1:${address.port}/mobile/sessions`;
+    modelsBase = `http://127.0.0.1:${address.port}/mobile/models`;
   });
 
   afterEach(async () => {
@@ -487,6 +540,21 @@ describe('mobile bridge sessions over real HTTP', () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     vi.unstubAllEnvs();
     if (home) rmSync(home, { recursive: true, force: true });
+  });
+
+  it('preserves a desktop-added model on a queued PUT whose revision equals current but base predates the addition', async () => {
+    const headers = {authorization:'Bearer '+token,'content-type':'application/json'};
+    const old=(await (await fetch(modelsBase,{headers})).json()).doc;
+    models.push({id:'desktop-added'}); revision++;
+    const current=(await (await fetch(modelsBase,{headers})).json()).doc;
+    expect(current.items.map((item:any)=>item.modelId)).toContain('desktop-added');
+    const edited=old.items.map((item:any)=>({...item, params:{...item.params,contextWindow:65536}}));
+    const res=await fetch(modelsBase,{method:'PUT',headers,body:JSON.stringify({baseRevision:current.revision,overlayRevision:current.overlayRevision,base:old.items,items:edited})});
+    const saved=await res.json();
+    expect(saved.ok).toBe(true);
+    expect(saved.doc.items.map((item:any)=>item.modelId)).toEqual(['existing-model','desktop-added']);
+    expect(saved.doc.items[0].params.contextWindow).toBe(65536);
+    expect(mutateOps.find(op=>op.path.join('.')==='providers.test.models').value.map((item:any)=>item.id)).toEqual(['existing-model','desktop-added']);
   });
 
   it('serves GET list without a body', async () => {

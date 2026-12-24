@@ -134,6 +134,12 @@ jobs:
           body: |
             请用 ${{ steps.version.outputs.version }}。不要用更早的版本。
 
+            **0.8.6 → 0.8.7**
+            - Desktop model catalog and credential changes now notify paired Android/iOS/PWA clients; reconnect, resume, and model picker reopen refresh authoritative data.
+            - Model settings use a true three-way edit base, preserving desktop additions even if revisions match; conflicts are surfaced instead of silently deleting or replacing models.
+            - Session list and selected model receive live invalidation; old binding and late HTTP responses cannot overwrite fresh state.
+            - Bundles mobile-bridge 0.2.50 and PocketDSH 0.6.9.
+
             **0.8.5 → 0.8.6**
             - 修复新版 Harness 0.3.0-rc.3 全局认证导致手机 HTTP/WS 401；公开桥接只接受设备令牌或配对码，本机管理继续要求引擎认证。
             - 电脑端配对二维码优先采用实时中继地址，修复提问通道的新认证入口、中继断线清理和旧连接回调导致的串线。

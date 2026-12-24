@@ -243,34 +243,43 @@ export function diffDocs(base, against) {
  * @returns conflicts (same field, different values), plus what can be applied.
  */
 export function mergeDocs(base, theirs, ours) {
-    const baseById = new Map(base.map((item) => [item.id, item]));
     const theirsById = new Map(theirs.map((item) => [item.id, item]));
     const oursById = new Map(ours.map((item) => [item.id, item]));
     const desktopChanged = diffDocs(base, theirs);
     const phoneChanged = diffDocs(base, ours);
-    const key = (diff) => `${diff.id}\\u0000${diff.field}`;
+    const key = (diff) => `${diff.id}\u0000${diff.field}`;
     const desktopKeys = new Map(desktopChanged.map((diff) => [key(diff), diff]));
     const conflicts = [];
     const applied = [];
+    const structuralConflicts = new Set();
     for (const diff of phoneChanged) {
         const other = desktopKeys.get(key(diff));
-        if (other === undefined) {
-            applied.push(diff);
+        if (other !== undefined) {
+            // diffDocs stores the new value in `theirs`, the old/base value in `ours`.
+            // Compare both changed values, not the desktop change to the old phone base.
+            const phoneValue = diff.theirs;
+            const desktopValue = other.theirs;
+            const equal = diff.field === 'added' && isRecord(phoneValue) && isRecord(desktopValue)
+                ? sameFieldValue(itemFields(oursById.get(diff.id)), itemFields(theirsById.get(diff.id)))
+                : sameFieldValue(desktopValue, phoneValue);
+            if (!equal)
+                conflicts.push({ id: diff.id, field: diff.field, theirs: desktopValue, ours: phoneValue });
             continue;
         }
-        if (sameFieldValue(other.theirs, diff.ours)) {
-            // Both ends set the same value: agreement, not a conflict.
+        // Deletion vs a field edit cannot be silently resolved as a disjoint edit.
+        const removedAgainstEdit = desktopChanged.some((candidate) => candidate.id === diff.id &&
+            (diff.field === 'removed' || candidate.field === 'removed'));
+        if (removedAgainstEdit) {
+            if (!structuralConflicts.has(diff.id)) {
+                structuralConflicts.add(diff.id);
+                conflicts.push({ id: diff.id, field: 'removed', theirs: theirsById.get(diff.id) ?? null, ours: oursById.get(diff.id) ?? null });
+            }
             continue;
         }
-        conflicts.push({ id: diff.id, field: diff.field, theirs: other.theirs, ours: diff.ours });
+        applied.push({ ...diff, theirs: diff.ours, ours: diff.theirs });
     }
-    const incoming = desktopChanged.filter((diff) => {
-        const mine = phoneChanged.find((candidate) => key(candidate) === key(diff));
-        return mine === undefined;
-    });
-    void baseById;
-    void theirsById;
-    void oursById;
+    const phoneKeys = new Set(phoneChanged.map(key));
+    const incoming = desktopChanged.filter((diff) => !phoneKeys.has(key(diff)) && !structuralConflicts.has(diff.id));
     return { merged: conflicts.length === 0, conflicts, applied, incoming };
 }
 /**

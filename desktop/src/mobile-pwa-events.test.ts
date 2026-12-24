@@ -13,6 +13,7 @@ function fixture() {
   const calls = { renders: 0, statusUpdates: 0, composer: 0, history: 0, sessions: 0 };
   const context = {
     state,
+    invalidateModels: () => {},
     renderChat: () => { calls.renders++; },
     renderTaskStatus: () => { calls.statusUpdates++; },
     renderComposer: () => { calls.composer++; },
@@ -100,7 +101,7 @@ describe('mobile PWA connection recovery', () => {
       close() { this.closeCalls++; this.readyState = 3; this.onclose?.(); }
     }
     const state: any = { token: 'test', ws: null, retry: 0, seq: 0, epoch: '', connected: false, reconnectTimer: null };
-    const ctx = { state, WebSocket: FakeSocket, WS_URL: () => 'ws://test', renderHeader: () => {}, applyEvent: () => {}, setTimeout: (fn: () => void) => { const id = nextTimer++; timers.set(id, fn); return id; }, clearTimeout: (id: number) => timers.delete(id) };
+    const ctx = { state, invalidateModels: () => {}, WebSocket: FakeSocket, WS_URL: () => 'ws://test', renderHeader: () => {}, applyEvent: () => {}, setTimeout: (fn: () => void) => { const id = nextTimer++; timers.set(id, fn); return id; }, clearTimeout: (id: number) => timers.delete(id) };
     const connect = runInNewContext(`${connectSrc}\nconnect`, ctx) as () => void;
     connect();
     sockets[0].readyState = 3; sockets[0].onclose();
@@ -203,7 +204,7 @@ function integratedFixture() {
   const requests: Array<{ path: string; options: any; resolve: (response: Response) => void; reject: (error: Error) => void }> = [];
   const fetch = (path: string, options: any) => new Promise<Response>((resolve, reject) => requests.push({ path, options, resolve, reject }));
   const ctx = {
-    state, fetch, API: { sessions: '/mobile/sessions' }, el: (name: string) => name === 'input' ? input : view,
+    state, invalidateModels: () => {}, fetch, API: { sessions: '/mobile/sessions' }, el: (name: string) => name === 'input' ? input : view,
     renderChat: () => { renders.count++; }, renderComposer: () => {}, renderTaskStatus: () => {}, renderHeader: () => {},
     loadSessions: async () => {}, toast: (message: string) => toasts.push(message), escapeHtml: (text: string) => text,
     forget: async () => { state.token = null; }, window: { history: { pushState() {} } },
@@ -627,7 +628,7 @@ describe('mobile PWA history state', () => {
     const state: any = { history: [], historyRequestId: 0, seq: 1, turnVersion: 4, running: false, taskStage: '', view: 'chat', session: { sessionId: 'a' } };
     let respond!: (value: any) => void;
     const pending = new Promise((resolve) => { respond = resolve; });
-    const ctx = { state, api: () => pending, API: { sessions: '/mobile/sessions' }, renderChat: () => {}, renderTaskStatus: () => {}, renderComposer: () => {}, loadSessions: () => {}, toast: () => {} };
+    const ctx = { state, invalidateModels: () => {}, api: () => pending, API: { sessions: '/mobile/sessions' }, renderChat: () => {}, renderTaskStatus: () => {}, renderComposer: () => {}, loadSessions: () => {}, toast: () => {} };
     const fns = runInNewContext(`${reducer}\n${loadHistory}\n({applyEvent,loadHistory})`, ctx) as { applyEvent: (f:any)=>void; loadHistory:(id:string)=>Promise<void> };
     const request = fns.loadHistory('a');
     fns.applyEvent({ kind: 'event', sessionId: 'b', type: 'turn/end', seq: 2, data: {} });

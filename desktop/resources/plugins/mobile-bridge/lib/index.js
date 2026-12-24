@@ -985,6 +985,39 @@ export function apply(ctx, config = {}) {
                 drainClient(connection, state);
         }
     };
+    // One replayable invalidation across desktop settings edits, provider
+    // registration/catalogue updates, and phone overlay-only writes. The engine
+    // can emit several announcements during a single HMR transaction, and its
+    // registry becomes authoritative after that transaction. Never include
+    // configuration, credential references, or values in a broadcast frame.
+    let modelsChangedTimer;
+    const announceModelsChanged = () => {
+        if (modelsChangedTimer !== undefined)
+            return;
+        modelsChangedTimer = setTimeout(() => {
+            modelsChangedTimer = undefined;
+            publish({ kind: 'event', type: 'models/changed', data: {} });
+        }, 150);
+        modelsChangedTimer.unref?.();
+    };
+    try {
+        ctx.on('settings/document-updated', ((ns) => {
+            if (typeof ns === 'string' && (ns === MODEL_NS || ns.startsWith('llm-') || ns === 'agent-default-model')) {
+                announceModelsChanged();
+            }
+        }), { global: true });
+        ctx.on('llm/adapters-updated', announceModelsChanged, { global: true });
+        ctx.on('llm/models-updated', announceModelsChanged, { global: true });
+        ctx.on('credentials/reference-updated', announceModelsChanged, { global: true });
+        ctx.effect?.(() => () => {
+            if (modelsChangedTimer !== undefined)
+                clearTimeout(modelsChangedTimer);
+            modelsChangedTimer = undefined;
+        }, 'dsh-mobile-bridge: model invalidation timer');
+    }
+    catch (error) {
+        log(`model change subscription unavailable: ${String(error?.message ?? error)}`);
+    }
     /**
      * 撤销设备时立刻掐掉它挂着的所有事件流。只删令牌是不够的：已建立的 WebSocket
      * 不受逐请求鉴权复查，会一直收到全部会话事件直到自然掉线（安全审计 2026-09-27）。
@@ -1032,7 +1065,7 @@ export function apply(ctx, config = {}) {
                 headSeqs.set(sessionId, Math.max(headSeqs.get(sessionId) ?? 0, sessionSeq));
             }
             // 列表缓存失效：回合起止会改标题/时间/运行态，下一次拉列表要拿到新数据
-            if (type === 'turn/start' || type === 'turn/end')
+            if (type === 'turn/start' || type === 'turn/end' || type === 'model/selection' || type === 'session/title')
                 dropSessionsCache();
             // 图片生成引用：助手消息带出 dsh-img-*.png 时把它记到会话账上（手机端
             // 据此在聊天里显示图片卡、并在「生成的文件」里预览/下载）。旁路记账，
@@ -1065,6 +1098,9 @@ export function apply(ctx, config = {}) {
                 // The phone needs the turn/step boundary to place a message.
                 ...(isRecord(record) && typeof record.seq === 'number' ? { data: { ...(isRecord(record.data) ? record.data : {}), eventSeq: record.seq } } : {}),
             });
+            if (sessionId !== '' && (type === 'session/title' || type === 'model/selection')) {
+                announceSessionChanged(sessionId, type === 'session/title' ? 'title' : 'model');
+            }
             // 生成文件归属：记住每个回合的时间窗；turn/end 后把窗口内改动过的顶层文件
             // 记到这个会话账上（旁路记账，任何失败都不许影响事件流本身）。
             try {
@@ -2426,6 +2462,30 @@ document.addEventListener('click', async (event) => {
         // Existing callers may finish their old request, but cannot own this slot.
         sessionsListInFlight = null;
     };
+    // The official API registry exposes live add/remove and archive announcements.
+    // These are *invalidation* signals, not a deletion command; list remains the
+    // authority (a disposed agent can leave a session's durable history intact).
+    const announceSessionChanged = (sessionId, reason) => {
+        if (!sessionId)
+            return;
+        dropSessionsCache();
+        publish({ kind: 'event', type: 'session/changed', data: { sessionId, reason } });
+    };
+    try {
+        ctx.on('api-session/added', ((summary) => {
+            announceSessionChanged(sessionIdOf(summary), 'added');
+        }), { global: true });
+        ctx.on('api-session/removed', ((sessionId) => {
+            if (typeof sessionId === 'string')
+                announceSessionChanged(sessionId, 'removed');
+        }), { global: true });
+        ctx.on('workspace/session-archived', ((request) => {
+            announceSessionChanged(sessionIdOf(request), 'archived');
+        }), { global: true });
+    }
+    catch (error) {
+        log(`session list change subscription unavailable: ${String(error?.message ?? error)}`);
+    }
     /** 列表全量载荷（含 projections，2s 缓存）——列表接口与搜索补全共用。 */
     const loadSessionsBundle = async () => {
         const now = Date.now();
@@ -2757,6 +2817,7 @@ document.addEventListener('click', async (event) => {
                     ...(typeof selection.reasoningEffort === 'string' ? { reasoningEffort: selection.reasoningEffort } : {}),
                 });
                 log(`切换模型：${sessionId} → ${provider}/${model}`);
+                dropSessionsCache();
                 sendJson(res, 200, { ok: true, ...(isRecord(selected) ? selected : {}) });
                 return;
             }
@@ -2879,7 +2940,10 @@ document.addEventListener('click', async (event) => {
             }
             const wanted = { ...managedDoc, items: incoming };
             const force = body.force === true;
-            if (!force && (baseRevision !== current.revision || overlayRevision !== current.overlayRevision)) {
+            // A queued client can carry a truthful older base with the latest revision
+            // numbers. A supplied base always defines its intended edits; never infer
+            // that a model absent from the old snapshot is a requested deletion.
+            if (!force && (Array.isArray(body.base) || baseRevision !== current.revision || overlayRevision !== current.overlayRevision)) {
                 const base = writableItems(Array.isArray(body.base) ? body.base : incoming, readonlyProviders);
                 const merged = mergeDocs(base, managedDoc.items, incoming);
                 if (!merged.merged) {
@@ -2918,6 +2982,7 @@ document.addEventListener('click', async (event) => {
             save(store);
             log(`模型配置已保存：${ops.length} 项引擎改动，overlay 修订 ${overlay.revision}`);
             publish({ kind: 'notify', level: 'info', title: '模型配置已更新', body: `${ops.length} 项改动` });
+            announceModelsChanged();
             sendJson(res, 200, { ok: true, doc: await buildModelDoc(load()) });
             // 手机端的这次保存可能带进全新模型：让能力补齐（上下文/视觉/思考档位）自己跟上
             // ——不论手机走后端哪个入口（App / PWA），都在这里统一兜住。
@@ -3188,6 +3253,7 @@ document.addEventListener('click', async (event) => {
                 await credentials.set(ref, value);
             // The value is never echoed back; only whether one now resolves.
             const described = await credentials.describe(ref);
+            announceModelsChanged();
             log(`凭据 ${ref} ${value === '' ? '已清除' : '已更新'}（值不回显）`);
             sendJson(res, 200, { ok: true, ref, configured: described?.configured === true });
         }, true),

@@ -13,16 +13,16 @@ Windows · Linux · macOS 开箱即用。引擎从 npm 安装官方 [`@deepseek-
 
 [主页 / 下载](https://dsh.zhuquan.xyz) ·
 [关于作者](https://dsh.zhuquan.xyz/me.html) ·
-[下载 0.8.6](https://dsh.zhuquan.xyz/dl/) ·
-[Windows](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win.exe) ·
-[Linux tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x64.tar.gz) ·
-[macOS Apple Silicon](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-arm64.dmg)
+[下载 0.8.7](https://dsh.zhuquan.xyz/dl/) ·
+[Windows](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-win.exe) ·
+[Linux tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-linux-x64.tar.gz) ·
+[macOS Apple Silicon](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-mac-arm64.dmg)
 
-<img src="assets/desktop-preview.png" alt="DeepSeek Harness 桌面版 0.8.6：默认皮肤「深海女仆工坊」" width="920" />
+<img src="assets/desktop-preview.png" alt="DeepSeek Harness 桌面版 0.8.7：默认皮肤「深海女仆工坊」" width="920" />
 
 </div>
 
-## 0.8.6 桌面端 / 0.6.4 手机端
+## 0.8.7 桌面端 / 0.6.9 手机端
 
 修复新版 Harness Web 身份认证导致的手机配对与 HTTP / WebSocket 401，保留电脑端的认证和已有配对。优化中继断线恢复、二维码路由、错误分类及 Android 的窄屏、横屏、图片/SVG 预览和会话排版。
 
@@ -69,19 +69,19 @@ GitHub 搜索名：[zhuquan7237/deepseek-harness-desktop](https://github.com/zhu
 
 | 系统 | 下载 | 说明 |
 | --- | --- | --- |
-| Windows | [DeepSeek-0.8.6-win.exe](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win.exe) | 会创建桌面和开始菜单快捷方式。便携版快捷方式指向该 exe 本身。SmartScreen 选「更多信息 → 仍要运行」 |
-| Linux | [x64 tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x64.tar.gz) · [deb](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-amd64.deb) · [arm64 tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-arm64.tar.gz) | 优先 tar.gz 或 deb。AppImage 在 Ubuntu 24.04 常缺 libfuse2，请用 tar.gz 或同目录的 `-no-fuse.sh` |
-| macOS | [arm64 dmg](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-arm64.dmg) · [Intel dmg](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-x64.dmg) | 拖到「应用程序」。若提示已损坏，终端运行 `xattr -cr /Applications/DeepSeek.app`。说明：[mac.html](https://dsh.zhuquan.xyz/mac.html) |
+| Windows | [DeepSeek-0.8.7-win.exe](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-win.exe) | 会创建桌面和开始菜单快捷方式。便携版快捷方式指向该 exe 本身。SmartScreen 选「更多信息 → 仍要运行」 |
+| Linux | [x64 tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-linux-x64.tar.gz) · [deb](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-linux-amd64.deb) · [arm64 tar.gz](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-linux-arm64.tar.gz) | 优先 tar.gz 或 deb。AppImage 在 Ubuntu 24.04 常缺 libfuse2，请用 tar.gz 或同目录的 `-no-fuse.sh` |
+| macOS | [arm64 dmg](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-mac-arm64.dmg) · [Intel dmg](https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.7-mac-x64.dmg) | 拖到「应用程序」。若提示已损坏，终端运行 `xattr -cr /Applications/DeepSeek.app`。说明：[mac.html](https://dsh.zhuquan.xyz/mac.html) |
 
 ```sh
 # Linux
-tar -xzf DeepSeek-0.8.6-linux-x64.tar.gz
-./DeepSeek-0.8.6-linux-x64/DeepSeek
+tar -xzf DeepSeek-0.8.7-linux-x64.tar.gz
+./DeepSeek-0.8.7-linux-x64/DeepSeek
 ```
 
 首次启动需要联网大约 1–3 分钟（下载 Node 和官方 dsh）。默认皮肤已打进安装包，不用再从 GitHub 拉。API Key 在官方界面里填写，或打开 [platform.deepseek.com](https://platform.deepseek.com)。从旧桌面版升级时，会尽量把 `%AppData%\DeepSeek`（以及更早的 `深度求索` / `~/.dsh`）里的密钥和配置接过来。中文系统或中国时区会默认走国内 npm 镜像。
 
-请用 **0.8.6**。不要用更早的版本。安装包优先从 [dsh.zhuquan.xyz/dl/](https://dsh.zhuquan.xyz/dl/) 下载。
+请用 **0.8.7**。不要用更早的版本。安装包优先从 [dsh.zhuquan.xyz/dl/](https://dsh.zhuquan.xyz/dl/) 下载。
 
 ## 皮肤中心与版权
 

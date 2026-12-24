@@ -1,9 +1,9 @@
 {
-  "version": "0.6.4",
-  "versionCode": 120,
-  "apkUrl": "https://relay.zhuquan.xyz/dl/dsh-mobile.apk",
-  "sha256": "613e76faf9798c861444843701ce5353e8b9238eab69129a8bf824220909ea4d",
-  "size": 3758963,
-  "notes": "修复新版 Harness 配对与连接、流式事件恢复；优化横竖屏、配对诊断、图片/SVG 和会话显示。",
-  "publishedAt": "2026-12-24T17:21:19.9182890+08:00"
+  "version": "0.6.9",
+  "versionCode": 125,
+  "apkUrl": "https://relay.zhuquan.xyz/dl/dsh-mobile-0.6.9.apk",
+  "sha256": "91bc286657ec66c2a6eb889b9822d763158e63f1ec4991248f571263d65959b6",
+  "size": 3854763,
+  "notes": "修复桌面新增、删除模型后手机不自动同步；实时同步当前模型、思考强度、会话列表与名称；合并双端并发配置变更，保留下载缓存与原绑定。推荐桌面 0.8.7。",
+  "publishedAt": "2026-12-24T23:49:21.3618059+08:00"
 }
