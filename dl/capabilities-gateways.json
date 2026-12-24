@@ -1,52 +1,12 @@
 {
  "version": 1,
- "generatedAt": "2026-12-23T22:40:15Z",
+ "generatedAt": "2026-12-24T13:11:29Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
-  "a600": {
+  "magpie": {
    "ok": true,
-   "count": 26,
+   "count": 17,
    "error": ""
-  },
-  "agentrouter": {
-   "ok": false,
-   "count": 0,
-   "error": "<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
-  },
-  "aiapi": {
-   "ok": false,
-   "count": 0,
-   "error": "HTTP 401"
-  },
-  "anyrouter": {
-   "ok": false,
-   "count": 0,
-   "error": "<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>"
-  },
-  "api8888": {
-   "ok": true,
-   "count": 29,
-   "error": ""
-  },
-  "codego": {
-   "ok": true,
-   "count": 11,
-   "error": ""
-  },
-  "cpa-computer": {
-   "ok": true,
-   "count": 68,
-   "error": ""
-  },
-  "hyb": {
-   "ok": false,
-   "count": 0,
-   "error": "HTTP 403"
-  },
-  "linuxyou": {
-   "ok": false,
-   "count": 0,
-   "error": "HTTP 401"
   },
   "mistral": {
    "ok": false,
@@ -73,11 +33,6 @@
    "count": 12,
    "error": ""
   },
-  "wb2api": {
-   "ok": false,
-   "count": 0,
-   "error": "Expecting value: line 1 column 1 (char 0)"
-  },
   "xjm": {
    "ok": false,
    "count": 0,
@@ -86,58 +41,40 @@
  },
  "models": [
   {
-   "id": "auto"
-  },
-  {
-   "id": "devin/claude-5-fable"
-  },
-  {
    "id": "claude-fable-5"
   },
   {
-   "id": "devin/claude-fable-5-1"
+   "id": "claude-fable-5-1"
   },
   {
-   "id": "devin/claude-fable-5-2"
+   "id": "claude-fable-5-2"
   },
   {
-   "id": "devin/claude-haiku-5-5"
+   "id": "claude-haiku-5-5"
   },
   {
-   "id": "devin/claude-opus-4-6"
+   "id": "claude-opus-4-6"
   },
   {
-   "id": "devin/claude-opus-4-6-1m"
+   "id": "claude-opus-4-7"
   },
   {
-   "id": "devin/claude-opus-4-7"
+   "id": "claude-opus-4-8"
   },
   {
-   "id": "devin/claude-opus-4-8"
+   "id": "claude-opus-5"
   },
   {
-   "id": "devin/claude-opus-5"
+   "id": "claude-opus-5-5"
   },
   {
-   "id": "devin/claude-opus-5-5"
+   "id": "claude-sonnet-4-6"
   },
   {
-   "id": "devin/claude-opus-5-6"
+   "id": "claude-sonnet-5"
   },
   {
-   "id": "devin/claude-sonnet-4-6"
-  },
-  {
-   "id": "devin/claude-sonnet-4-6-1m"
-  },
-  {
-   "id": "devin/claude-sonnet-5"
-  },
-  {
-   "id": "devin/claude-sonnet-5-5"
-  },
-  {
-   "id": "devin/claude-sonnet-5-6"
+   "id": "claude-sonnet-5-5"
   },
   {
    "id": "codex-auto-review"
@@ -147,149 +84,54 @@
   },
   {
    "id": "deepseek-v4.1-flash",
-   "context": 128000
+   "context": 1000000,
+   "output": 128000,
+   "reasoning": 1
   },
   {
-   "id": "deepseek-v4.1-flash-1017",
-   "context": 128000
+   "id": "auto/deepseek-v4.1-flash-1017",
+   "context": 1048576,
+   "output": 128000,
+   "reasoning": 1
   },
   {
-   "id": "deepseek-v4.1-flash-1214"
+   "id": "gpt-5.5"
   },
   {
-   "id": "deepseek-v4-flash",
-   "context": 128000
+   "id": "gpt-5.6-sol"
   },
   {
-   "id": "deepseek-v4-flash-0731"
+   "id": "gpt-5.6-terra"
   },
   {
-   "id": "deepseek-v4-pro",
-   "context": 128000
-  },
-  {
-   "id": "deepseek-v4-pro-0813"
-  },
-  {
-   "id": "devin/ergo-1-0"
-  },
-  {
-   "id": "devin/gemini-3-5-flash"
-  },
-  {
-   "id": "devin/gemini-3-6-flash"
-  },
-  {
-   "id": "devin/gemini-3-7-flash"
-  },
-  {
-   "id": "devin/gemini-3-8-flash"
-  },
-  {
-   "id": "devin/gemini-4-argon"
-  },
-  {
-   "id": "devin/gemini-4-carbon"
-  },
-  {
-   "id": "devin/gemini-4-hydrogen"
-  },
-  {
-   "id": "devin/gemini-4-neon"
-  },
-  {
-   "id": "devin/gemini-helium"
-  },
-  {
-   "id": "glm-5.2",
-   "context": 128000
-  },
-  {
-   "id": "devin/glm-5-2-1m"
-  },
-  {
-   "id": "glm-5.3",
-   "context": 128000
-  },
-  {
-   "id": "glm-5.3-flash",
-   "context": 128000
-  },
-  {
-   "id": "glm-5.4"
-  },
-  {
-   "id": "glm-5v-turbo",
-   "context": 128000
-  },
-  {
-   "id": "gpt-5.2"
-  },
-  {
-   "id": "gpt-5.3-codex-spark"
-  },
-  {
-   "id": "devin/gpt-5-4"
-  },
-  {
-   "id": "devin/gpt-5-4-mini"
-  },
-  {
-   "id": "devin/gpt-5-5"
-  },
-  {
-   "id": "gpt-5.6"
-  },
-  {
-   "id": "devin/gpt-5-6-luna"
-  },
-  {
-   "id": "devin/gpt-5-6-sol"
-  },
-  {
-   "id": "devin/gpt-5-6-terra"
-  },
-  {
-   "id": "gpt-6"
-  },
-  {
-   "id": "devin/gpt-6-1-sol"
+   "id": "gpt-6.1-sol"
   },
   {
    "id": "gpt-6.1-sol-fast"
   },
   {
-   "id": "devin/gpt-6-1-terra"
+   "id": "gpt-6.1-terra"
   },
   {
    "id": "gpt-6.1-terra-fast"
   },
   {
-   "id": "devin/gpt-6-2-astra"
+   "id": "gpt-6.2-sol"
   },
   {
-   "id": "devin/gpt-6-2-sol"
+   "id": "gpt-6.3-astra"
   },
   {
-   "id": "devin/gpt-6-3-astra"
+   "id": "gpt-6-astra"
   },
   {
-   "id": "devin/gpt-6-astra"
-  },
-  {
-   "id": "devin/gpt-6-luna"
+   "id": "gpt-6-luna"
   },
   {
    "id": "gpt-6-luna-fast"
   },
   {
-   "id": "devin/gpt-6-sol"
-  },
-  {
-   "id": "gpt-image-1"
-  },
-  {
-   "id": "gpt-image-1.5"
+   "id": "gpt-6-sol"
   },
   {
    "id": "gpt-image-2"
@@ -304,123 +146,84 @@
    "id": "gpt-image-2.5-sunburst"
   },
   {
-   "id": "gpt-image-2.6-flare"
-  },
-  {
-   "id": "gpt-image-2.6-sunburst"
-  },
-  {
    "id": "gpt-reserve-fast"
   },
   {
-   "id": "devin/grok-4-6"
+   "id": "xai/grok-4.20-0309-reasoning",
+   "context": 1000000,
+   "output": 30000,
+   "reasoning": 1
   },
   {
-   "id": "devin/grok-4-7"
+   "id": "xai/grok-4.20-0309-non-reasoning",
+   "context": 1000000,
+   "output": 30000,
+   "reasoning": 0
   },
   {
-   "id": "hy3"
+   "id": "xai/grok-4.20-multi-agent-0309",
+   "context": 1000000,
+   "output": 30000,
+   "reasoning": 1
   },
   {
-   "id": "hy4-preview"
+   "id": "xai/grok-4.3",
+   "context": 1000000,
+   "output": 30000,
+   "reasoning": 1
   },
   {
-   "id": "kimi-k2.6",
-   "context": 262144
+   "id": "xai/grok-4.5",
+   "context": 500000,
+   "output": 500000,
+   "reasoning": 1
   },
   {
-   "id": "devin/kimi-k2-7"
+   "id": "xai/grok-4.6",
+   "context": 500000,
+   "output": 500000,
+   "reasoning": 1
   },
   {
-   "id": "kimi-k2.7-code"
+   "id": "xai/grok-4.7",
+   "context": 500000,
+   "output": 500000,
+   "reasoning": 1
   },
   {
-   "id": "kimi-k2.8"
+   "id": "workbuddy/hy4.1-flash",
+   "context": 960000,
+   "output": 64000,
+   "reasoning": 1
   },
   {
-   "id": "kimi-k3"
+   "id": "workbuddy/hy4.1-flash-paid",
+   "context": 960000,
+   "output": 64000,
+   "reasoning": 1
   },
   {
-   "id": "kimi-k3.1-pro",
-   "context": 262144
-  },
-  {
-   "id": "mimo-v2.5"
-  },
-  {
-   "id": "mimo-v2.5-pro"
+   "id": "workbuddy/kimi-k3.2-flash",
+   "context": 1000000,
+   "output": 128000,
+   "reasoning": 1
   },
   {
    "id": "mimo-v2.6-flash"
   },
   {
-   "id": "mimo-v2.6-pro"
+   "id": "mistral/mistral-5-0-flash",
+   "reasoning": 0
   },
   {
-   "id": "MiniMax-M2.7"
+   "id": "mistral/mistral-5-0-nano",
+   "reasoning": 0
   },
   {
-   "id": "MiniMax-M2.7-highspeed"
-  },
-  {
-   "id": "MiniMax-M3"
-  },
-  {
-   "id": "minimax-m3.1-flash"
-  },
-  {
-   "id": "minimax-m4"
-  },
-  {
-   "id": "devin/muse-wonder-1-0"
-  },
-  {
-   "id": "devin/nemotron-3-5-lightning"
-  },
-  {
-   "id": "devin/nemotron-3-5-super"
-  },
-  {
-   "id": "devin/nemotron-3-ultra"
-  },
-  {
-   "id": "qwen3.7-max"
-  },
-  {
-   "id": "qwen3.8-flash"
-  },
-  {
-   "id": "qwen3.8-max"
-  },
-  {
-   "id": "devin/swe-1-6"
-  },
-  {
-   "id": "devin/swe-1-6-slow"
-  },
-  {
-   "id": "devin/swe-1-7"
-  },
-  {
-   "id": "devin/swe-2"
-  },
-  {
-   "id": "devin/swe-2-1"
-  },
-  {
-   "id": "devin/swe-2-1-lightning"
-  },
-  {
-   "id": "devin/swe-2-1-priority"
-  },
-  {
-   "id": "devin/swe-2-flash"
-  },
-  {
-   "id": "devin/swe-2-flash-lightning"
-  },
-  {
-   "id": "devin/swe-2-lightning"
+   "id": "mistral/zai-glm-5-4",
+   "context": 1048576,
+   "output": 128000,
+   "reasoning": 1
   }
  ]
 }
