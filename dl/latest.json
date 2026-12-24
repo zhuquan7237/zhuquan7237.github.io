@@ -1,122 +1,122 @@
 {
-  "version": "0.8.5",
-  "tag": "desktop-v0.8.5",
+  "version": "0.8.6",
+  "tag": "desktop-v0.8.6",
   "htmlUrl": "https://dsh.zhuquan.xyz/dl/",
-  "notes": "请用 0.8.5。不要用更早的版本。",
+  "notes": "请用 0.8.6。不要用更早的版本。",
   "assets": [
     {
-      "name": "DeepSeek-0.8.5-linux-aarch64.rpm",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-aarch64.rpm",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-aarch64.rpm",
-      "size": 81414152
+      "name": "DeepSeek-0.8.6-linux-aarch64.rpm",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-aarch64.rpm",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-aarch64.rpm",
+      "size": 81423792
     },
     {
-      "name": "DeepSeek-0.8.5-linux-amd64.deb",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-amd64.deb",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-amd64.deb",
-      "size": 104100036
+      "name": "DeepSeek-0.8.6-linux-amd64.deb",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-amd64.deb",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-amd64.deb",
+      "size": 104205208
     },
     {
-      "name": "DeepSeek-0.8.5-linux-arm64-no-fuse.sh",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-arm64-no-fuse.sh",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-arm64-no-fuse.sh",
+      "name": "DeepSeek-0.8.6-linux-arm64-no-fuse.sh",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-arm64-no-fuse.sh",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-arm64-no-fuse.sh",
       "size": 680
     },
     {
-      "name": "DeepSeek-0.8.5-linux-arm64.AppImage",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-arm64.AppImage",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-arm64.AppImage",
-      "size": 126729686
+      "name": "DeepSeek-0.8.6-linux-arm64.AppImage",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-arm64.AppImage",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-arm64.AppImage",
+      "size": 126750398
     },
     {
-      "name": "DeepSeek-0.8.5-linux-arm64.deb",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-arm64.deb",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-arm64.deb",
-      "size": 98712544
+      "name": "DeepSeek-0.8.6-linux-arm64.deb",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-arm64.deb",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-arm64.deb",
+      "size": 98874240
     },
     {
-      "name": "DeepSeek-0.8.5-linux-arm64.tar.gz",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-arm64.tar.gz",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-arm64.tar.gz",
-      "size": 122751184
+      "name": "DeepSeek-0.8.6-linux-arm64.tar.gz",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-arm64.tar.gz",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-arm64.tar.gz",
+      "size": 122773448
     },
     {
-      "name": "DeepSeek-0.8.5-linux-x64.tar.gz",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-x64.tar.gz",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-x64.tar.gz",
-      "size": 122771786
+      "name": "DeepSeek-0.8.6-linux-x64.tar.gz",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x64.tar.gz",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-x64.tar.gz",
+      "size": 122794457
     },
     {
-      "name": "DeepSeek-0.8.5-linux-x86_64-no-fuse.sh",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-x86_64-no-fuse.sh",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-x86_64-no-fuse.sh",
+      "name": "DeepSeek-0.8.6-linux-x86_64-no-fuse.sh",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x86_64-no-fuse.sh",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-x86_64-no-fuse.sh",
       "size": 683
     },
     {
-      "name": "DeepSeek-0.8.5-linux-x86_64.AppImage",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-x86_64.AppImage",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-x86_64.AppImage",
-      "size": 126477401
+      "name": "DeepSeek-0.8.6-linux-x86_64.AppImage",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x86_64.AppImage",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-x86_64.AppImage",
+      "size": 126498138
     },
     {
-      "name": "DeepSeek-0.8.5-linux-x86_64.rpm",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-linux-x86_64.rpm",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-linux-x86_64.rpm",
-      "size": 86411480
+      "name": "DeepSeek-0.8.6-linux-x86_64.rpm",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-linux-x86_64.rpm",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-linux-x86_64.rpm",
+      "size": 86422144
     },
     {
-      "name": "DeepSeek-0.8.5-mac-arm64.dmg",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-mac-arm64.dmg",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-mac-arm64.dmg",
-      "size": 120375556
+      "name": "DeepSeek-0.8.6-mac-arm64.dmg",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-arm64.dmg",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-mac-arm64.dmg",
+      "size": 120397710
     },
     {
-      "name": "DeepSeek-0.8.5-mac-arm64.zip",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-mac-arm64.zip",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-mac-arm64.zip",
-      "size": 120345279
+      "name": "DeepSeek-0.8.6-mac-arm64.zip",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-arm64.zip",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-mac-arm64.zip",
+      "size": 120367544
     },
     {
-      "name": "DeepSeek-0.8.5-mac-x64.dmg",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-mac-x64.dmg",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-mac-x64.dmg",
-      "size": 127803615
+      "name": "DeepSeek-0.8.6-mac-x64.dmg",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-x64.dmg",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-mac-x64.dmg",
+      "size": 127815112
     },
     {
-      "name": "DeepSeek-0.8.5-mac-x64.zip",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-mac-x64.zip",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-mac-x64.zip",
-      "size": 127815998
+      "name": "DeepSeek-0.8.6-mac-x64.zip",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-mac-x64.zip",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-mac-x64.zip",
+      "size": 127838263
     },
     {
-      "name": "DeepSeek-0.8.5-win-arm64.exe",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-win-arm64.exe",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-win-arm64.exe",
-      "size": 99092485
+      "name": "DeepSeek-0.8.6-win-arm64.exe",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win-arm64.exe",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-win-arm64.exe",
+      "size": 99114876
     },
     {
-      "name": "DeepSeek-0.8.5-win-arm64.zip",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-win-arm64.zip",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-win-arm64.zip",
-      "size": 141481828
+      "name": "DeepSeek-0.8.6-win-arm64.zip",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win-arm64.zip",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-win-arm64.zip",
+      "size": 141504373
     },
     {
-      "name": "DeepSeek-0.8.5-win-x64.exe",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-win-x64.exe",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-win-x64.exe",
-      "size": 104637263
+      "name": "DeepSeek-0.8.6-win-x64.exe",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win-x64.exe",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-win-x64.exe",
+      "size": 104659655
     },
     {
-      "name": "DeepSeek-0.8.5-win-x64.zip",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-win-x64.zip",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-win-x64.zip",
-      "size": 142635988
+      "name": "DeepSeek-0.8.6-win-x64.zip",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win-x64.zip",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-win-x64.zip",
+      "size": 142658531
     },
     {
-      "name": "DeepSeek-0.8.5-win.exe",
-      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.5-win.exe",
-      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.5/DeepSeek-0.8.5-win.exe",
-      "size": 203362118
+      "name": "DeepSeek-0.8.6-win.exe",
+      "url": "https://dsh.zhuquan.xyz/dl/DeepSeek-0.8.6-win.exe",
+      "github": "https://github.com/zhuquan7237/zhuquan7237.github.io/releases/download/desktop-v0.8.6/DeepSeek-0.8.6-win.exe",
+      "size": 203406899
     }
   ]
 }
