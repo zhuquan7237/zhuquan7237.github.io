@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-24T22:40:55Z",
+ "generatedAt": "2026-12-25T22:40:51Z",
  "source": "gateway /v1/models probe (scripts/collect-gateway-capabilities.py)",
  "providers": {
   "magpie": {
@@ -15,7 +15,7 @@
   },
   "relayfor": {
    "ok": true,
-   "count": 2,
+   "count": 4,
    "error": ""
   },
   "subds": {
@@ -114,6 +114,9 @@
   },
   {
    "id": "gpt-6.1-terra-fast"
+  },
+  {
+   "id": "gpt-6.2-sol"
   },
   {
    "id": "gpt-6.3-astra"
